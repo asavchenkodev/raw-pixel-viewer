@@ -445,6 +445,18 @@
             </select>
           </label>
           <label>
+            YUV Bit Depth
+            <select id="yuvBitDepthSelect">
+              <option value="8" selected>8</option>
+              <option value="10">10</option>
+              <option value="12">12</option>
+              <option value="14">14</option>
+              <option value="16">16</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>
             Bayer Pattern
             <select id="bayerPatternSelect">
               <option value="RGGB">RGGB (2x2)</option>
@@ -620,6 +632,7 @@
         stride1: 0,
         stride2: 0,
         byteOrder: "little",
+        yuvBitDepth: 8,
         colorSpace: "srgb",
         treatLinear: false,
         demosaic: true,
@@ -655,6 +668,7 @@
       const stride1Input = document.getElementById("stride1Input");
       const stride2Input = document.getElementById("stride2Input");
       const byteOrderSelect = document.getElementById("byteOrderSelect");
+      const yuvBitDepthSelect = document.getElementById("yuvBitDepthSelect");
       const bayerBitDepthSelect = document.getElementById("bayerBitDepthSelect");
       const colorSpaceSelect = document.getElementById("colorSpaceSelect");
       const treatLinearInput = document.getElementById("treatLinearInput");
@@ -781,6 +795,26 @@
         return index >= 0 && index < bytes.length ? bytes[index] : 0;
       }
 
+      function yuvSampleInfo(s) {
+        const bitDepth = Math.max(8, Math.min(16, s.yuvBitDepth | 0));
+        const bytesPerSample = bitDepth > 8 ? 2 : 1;
+        const maxValue = bitDepth >= 16 ? 0xffff : ((1 << bitDepth) - 1);
+        return { bitDepth, bytesPerSample, maxValue };
+      }
+
+      function readYuvSample(bytes, index, info, s) {
+        if (info.bytesPerSample === 1) return byteAt(bytes, index);
+        const b0 = byteAt(bytes, index);
+        const b1 = byteAt(bytes, index + 1);
+        const word = s.byteOrder === "big" ? ((b0 << 8) | b1) : (b0 | (b1 << 8));
+        return word & info.maxValue;
+      }
+
+      function yuvSampleToByte(value, info) {
+        if (info.bitDepth <= 8) return value;
+        return clampByte((value * 255) / info.maxValue);
+      }
+
       function formatInfo(value) {
         return FORMATS.find((f) => f.value === value) || FORMATS[0];
       }
@@ -827,6 +861,7 @@
           stride1: s.stride1,
           stride2: s.stride2,
           byteOrder: s.byteOrder,
+          yuvBitDepth: s.yuvBitDepth,
           colorSpace: s.colorSpace,
           treatLinear: s.treatLinear,
           demosaic: s.demosaic,
@@ -1001,6 +1036,7 @@
         stride1Input.value = String(s.stride1);
         stride2Input.value = String(s.stride2);
         byteOrderSelect.value = s.byteOrder;
+        yuvBitDepthSelect.value = String(s.yuvBitDepth);
         bayerBitDepthSelect.value = String(s.bayerBitDepth);
         colorSpaceSelect.value = s.colorSpace;
         treatLinearInput.checked = s.treatLinear;
@@ -1029,6 +1065,7 @@
           s.stride1,
           s.stride2,
           s.byteOrder,
+          s.yuvBitDepth,
           s.bayerBitDepth,
           s.colorSpace,
           s.treatLinear,
@@ -1051,6 +1088,7 @@
         s.stride1 = clampInt(stride1Input.value, s.stride1, 0);
         s.stride2 = clampInt(stride2Input.value, s.stride2, 0);
         s.byteOrder = byteOrderSelect.value;
+        s.yuvBitDepth = clampInt(yuvBitDepthSelect.value, s.yuvBitDepth, 8);
         s.bayerBitDepth = clampInt(bayerBitDepthSelect.value, s.bayerBitDepth, 8);
         s.colorSpace = colorSpaceSelect.value;
         s.treatLinear = !!treatLinearInput.checked;
@@ -1098,8 +1136,9 @@
         else if (lower.includes("nv61")) settings.format = "nv61";
         else if (lower.includes("uyvy")) settings.format = "uyvy";
         else if (lower.includes("yuyv") || lower.includes("yuy2")) settings.format = "yuyv";
-        else if (lower.includes("i420") || lower.includes("yuv420p")) settings.format = "i420";
+        else if (lower.includes("i420") || lower.includes("yuv420p") || lower.includes("planaryuv420") || lower.includes("yuv420")) settings.format = "i420";
         else if (lower.includes("yv12")) settings.format = "yv12";
+        else if (lower.includes("yuv422p") || lower.includes("planaryuv422") || lower.includes("yuv422")) settings.format = "yuv422p";
         else if (lower.includes("rgba")) settings.format = "rgba32";
         else if (lower.includes("bgra")) settings.format = "bgra32";
         else if (lower.includes("argb")) settings.format = "argb32";
@@ -1122,10 +1161,17 @@
 
         const hasBigEndian = /(?:^|[_\-.([ ])(?:be|bigendian|big-endian)(?:$|[_\-. )\]])/.test(lower);
         const hasLittleEndian = /(?:^|[_\-.([ ])(?:le|littleendian|little-endian)(?:$|[_\-. )\]])/.test(lower);
-        if (hasBigEndian) {
+        const yuvEndianMatch = /yuv(?:420|422)?p?(?:8|10|12|14|16)(le|be)(?:$|[^a-z0-9])/.exec(lower);
+        if (hasBigEndian || (yuvEndianMatch && yuvEndianMatch[1] === "be")) {
           settings.byteOrder = "big";
-        } else if (hasLittleEndian) {
+        } else if (hasLittleEndian || (yuvEndianMatch && yuvEndianMatch[1] === "le")) {
           settings.byteOrder = "little";
+        }
+
+        const yuvDepthMatch = /(?:^|[^0-9])(8|10|12|14|16)\s*[-_ ]?bit(?:$|[^0-9])/.exec(lower) ||
+          /yuv(?:420|422)?p?(8|10|12|14|16)(?:le|be)?(?:$|[^a-z0-9])/.exec(lower);
+        if (yuvDepthMatch && (formatInfo(settings.format).kind === "yuv" || lower.includes("yuv") || lower.includes("nv"))) {
+          settings.yuvBitDepth = clampInt(yuvDepthMatch[1], settings.yuvBitDepth, 8);
         }
       }
 
@@ -1427,8 +1473,10 @@
         const w = s.width;
         const h = s.height;
         const offset = s.offset;
-        const strideY = s.stride0 > 0 ? s.stride0 : w;
-        const strideUV = s.stride1 > 0 ? s.stride1 : w;
+        const sample = yuvSampleInfo(s);
+        const bps = sample.bytesPerSample;
+        const strideY = s.stride0 > 0 ? s.stride0 : w * bps;
+        const strideUV = s.stride1 > 0 ? s.stride1 : w * bps;
         const uvRows = opts.is420 ? Math.ceil(h / 2) : h;
         const yBase = offset;
         const uvBase = yBase + strideY * h;
@@ -1440,15 +1488,18 @@
           const yRow = yBase + y * strideY;
           const uvRow = uvBase + (opts.is420 ? (y >> 1) : y) * strideUV;
           for (let x = 0; x < w; x += 1) {
-            const yv = byteAt(bytes, yRow + x);
-            const uvIndex = uvRow + ((x >> 1) << 1);
-            let u = opts.order === "UV" ? byteAt(bytes, uvIndex) : byteAt(bytes, uvIndex + 1);
-            let v = opts.order === "UV" ? byteAt(bytes, uvIndex + 1) : byteAt(bytes, uvIndex);
+            const yRaw = readYuvSample(bytes, yRow + x * bps, sample, s);
+            const uvIndex = uvRow + ((x >> 1) << 1) * bps;
+            let uRaw = opts.order === "UV" ? readYuvSample(bytes, uvIndex, sample, s) : readYuvSample(bytes, uvIndex + bps, sample, s);
+            let vRaw = opts.order === "UV" ? readYuvSample(bytes, uvIndex + bps, sample, s) : readYuvSample(bytes, uvIndex, sample, s);
             if (s.swapUV) {
-              const t = u;
-              u = v;
-              v = t;
+              const t = uRaw;
+              uRaw = vRaw;
+              vRaw = t;
             }
+            const yv = yuvSampleToByte(yRaw, sample);
+            const u = yuvSampleToByte(uRaw, sample);
+            const v = yuvSampleToByte(vRaw, sample);
             let [r, g, b] = yuvToRgb(yv, u, v, s);
             if (s.swapRB) {
               const t = r;
@@ -1467,11 +1518,11 @@
           rgba,
           expectedBytes,
           getRaw: (x, y) => {
-            const yv = byteAt(bytes, yBase + y * strideY + x);
+            const yv = readYuvSample(bytes, yBase + y * strideY + x * bps, sample, s);
             const uvRow = uvBase + (opts.is420 ? (y >> 1) : y) * strideUV;
-            const uvIndex = uvRow + ((x >> 1) << 1);
-            let u = opts.order === "UV" ? byteAt(bytes, uvIndex) : byteAt(bytes, uvIndex + 1);
-            let v = opts.order === "UV" ? byteAt(bytes, uvIndex + 1) : byteAt(bytes, uvIndex);
+            const uvIndex = uvRow + ((x >> 1) << 1) * bps;
+            let u = opts.order === "UV" ? readYuvSample(bytes, uvIndex, sample, s) : readYuvSample(bytes, uvIndex + bps, sample, s);
+            let v = opts.order === "UV" ? readYuvSample(bytes, uvIndex + bps, sample, s) : readYuvSample(bytes, uvIndex, sample, s);
             if (s.swapUV) {
               const t = u;
               u = v;
@@ -1486,7 +1537,9 @@
         const w = s.width;
         const h = s.height;
         const offset = s.offset;
-        const stride = s.stride0 > 0 ? s.stride0 : w * 2;
+        const sample = yuvSampleInfo(s);
+        const bps = sample.bytesPerSample;
+        const stride = s.stride0 > 0 ? s.stride0 : w * 2 * bps;
         const rgba = new Uint8ClampedArray(w * h * 4);
         const expectedBytes = offset + stride * h;
 
@@ -1494,27 +1547,35 @@
         for (let y = 0; y < h; y += 1) {
           const row = offset + y * stride;
           for (let x = 0; x < w; x += 2) {
-            const p = row + (x >> 1) * 4;
+            const p = row + (x >> 1) * 4 * bps;
             let y0;
             let y1;
             let u;
             let v;
+            let y0Raw;
+            let y1Raw;
+            let uRaw;
+            let vRaw;
             if (kind === "YUYV") {
-              y0 = byteAt(bytes, p);
-              u = byteAt(bytes, p + 1);
-              y1 = byteAt(bytes, p + 2);
-              v = byteAt(bytes, p + 3);
+              y0Raw = readYuvSample(bytes, p, sample, s);
+              uRaw = readYuvSample(bytes, p + bps, sample, s);
+              y1Raw = readYuvSample(bytes, p + bps * 2, sample, s);
+              vRaw = readYuvSample(bytes, p + bps * 3, sample, s);
             } else {
-              u = byteAt(bytes, p);
-              y0 = byteAt(bytes, p + 1);
-              v = byteAt(bytes, p + 2);
-              y1 = byteAt(bytes, p + 3);
+              uRaw = readYuvSample(bytes, p, sample, s);
+              y0Raw = readYuvSample(bytes, p + bps, sample, s);
+              vRaw = readYuvSample(bytes, p + bps * 2, sample, s);
+              y1Raw = readYuvSample(bytes, p + bps * 3, sample, s);
             }
             if (s.swapUV) {
-              const t = u;
-              u = v;
-              v = t;
+              const t = uRaw;
+              uRaw = vRaw;
+              vRaw = t;
             }
+            y0 = yuvSampleToByte(y0Raw, sample);
+            y1 = yuvSampleToByte(y1Raw, sample);
+            u = yuvSampleToByte(uRaw, sample);
+            v = yuvSampleToByte(vRaw, sample);
 
             let rgb0 = yuvToRgb(y0, u, v, s);
             let rgb1 = yuvToRgb(y1, u, v, s);
@@ -1543,21 +1604,21 @@
           rgba,
           expectedBytes,
           getRaw: (x, y) => {
-            const p = offset + y * stride + (x >> 1) * 4;
+            const p = offset + y * stride + (x >> 1) * 4 * bps;
             let y0;
             let y1;
             let u;
             let v;
             if (kind === "YUYV") {
-              y0 = byteAt(bytes, p);
-              u = byteAt(bytes, p + 1);
-              y1 = byteAt(bytes, p + 2);
-              v = byteAt(bytes, p + 3);
+              y0 = readYuvSample(bytes, p, sample, s);
+              u = readYuvSample(bytes, p + bps, sample, s);
+              y1 = readYuvSample(bytes, p + bps * 2, sample, s);
+              v = readYuvSample(bytes, p + bps * 3, sample, s);
             } else {
-              u = byteAt(bytes, p);
-              y0 = byteAt(bytes, p + 1);
-              v = byteAt(bytes, p + 2);
-              y1 = byteAt(bytes, p + 3);
+              u = readYuvSample(bytes, p, sample, s);
+              y0 = readYuvSample(bytes, p + bps, sample, s);
+              v = readYuvSample(bytes, p + bps * 2, sample, s);
+              y1 = readYuvSample(bytes, p + bps * 3, sample, s);
             }
             if (s.swapUV) {
               const t = u;
@@ -1579,9 +1640,11 @@
         const cw = Math.ceil(w / 2);
         const ch = Math.ceil(h / 2);
         const offset = s.offset;
-        const strideY = s.stride0 > 0 ? s.stride0 : w;
-        const strideU = s.stride1 > 0 ? s.stride1 : cw;
-        const strideV = s.stride2 > 0 ? s.stride2 : cw;
+        const sample = yuvSampleInfo(s);
+        const bps = sample.bytesPerSample;
+        const strideY = s.stride0 > 0 ? s.stride0 : w * bps;
+        const strideU = s.stride1 > 0 ? s.stride1 : cw * bps;
+        const strideV = s.stride2 > 0 ? s.stride2 : cw * bps;
 
         const yBase = offset;
         const uBase = yBase + strideY * h;
@@ -1601,14 +1664,17 @@
           const vRow = planeV + cy * strideV;
           for (let x = 0; x < w; x += 1) {
             const cx = x >> 1;
-            const yv = byteAt(bytes, yRow + x);
-            let u = byteAt(bytes, uRow + cx);
-            let v = byteAt(bytes, vRow + cx);
+            const yRaw = readYuvSample(bytes, yRow + x * bps, sample, s);
+            let uRaw = readYuvSample(bytes, uRow + cx * bps, sample, s);
+            let vRaw = readYuvSample(bytes, vRow + cx * bps, sample, s);
             if (s.swapUV) {
-              const t = u;
-              u = v;
-              v = t;
+              const t = uRaw;
+              uRaw = vRaw;
+              vRaw = t;
             }
+            const yv = yuvSampleToByte(yRaw, sample);
+            const u = yuvSampleToByte(uRaw, sample);
+            const v = yuvSampleToByte(vRaw, sample);
             let [r, g, b] = yuvToRgb(yv, u, v, s);
             if (s.swapRB) {
               const t = r;
@@ -1627,11 +1693,11 @@
           rgba,
           expectedBytes,
           getRaw: (x, y) => {
-            const yv = byteAt(bytes, yBase + y * strideY + x);
+            const yv = readYuvSample(bytes, yBase + y * strideY + x * bps, sample, s);
             const cx = x >> 1;
             const cy = y >> 1;
-            let u = byteAt(bytes, planeU + cy * strideU + cx);
-            let v = byteAt(bytes, planeV + cy * strideV + cx);
+            let u = readYuvSample(bytes, planeU + cy * strideU + cx * bps, sample, s);
+            let v = readYuvSample(bytes, planeV + cy * strideV + cx * bps, sample, s);
             if (s.swapUV) {
               const t = u;
               u = v;
@@ -1647,9 +1713,11 @@
         const h = s.height;
         const cw = Math.ceil(w / 2);
         const offset = s.offset;
-        const strideY = s.stride0 > 0 ? s.stride0 : w;
-        const strideU = s.stride1 > 0 ? s.stride1 : cw;
-        const strideV = s.stride2 > 0 ? s.stride2 : cw;
+        const sample = yuvSampleInfo(s);
+        const bps = sample.bytesPerSample;
+        const strideY = s.stride0 > 0 ? s.stride0 : w * bps;
+        const strideU = s.stride1 > 0 ? s.stride1 : cw * bps;
+        const strideV = s.stride2 > 0 ? s.stride2 : cw * bps;
 
         const yBase = offset;
         const uBase = yBase + strideY * h;
@@ -1667,14 +1735,17 @@
           const vRow = planeV + y * strideV;
           for (let x = 0; x < w; x += 1) {
             const cx = x >> 1;
-            const yv = byteAt(bytes, yRow + x);
-            let u = byteAt(bytes, uRow + cx);
-            let v = byteAt(bytes, vRow + cx);
+            const yRaw = readYuvSample(bytes, yRow + x * bps, sample, s);
+            let uRaw = readYuvSample(bytes, uRow + cx * bps, sample, s);
+            let vRaw = readYuvSample(bytes, vRow + cx * bps, sample, s);
             if (s.swapUV) {
-              const t = u;
-              u = v;
-              v = t;
+              const t = uRaw;
+              uRaw = vRaw;
+              vRaw = t;
             }
+            const yv = yuvSampleToByte(yRaw, sample);
+            const u = yuvSampleToByte(uRaw, sample);
+            const v = yuvSampleToByte(vRaw, sample);
             let [r, g, b] = yuvToRgb(yv, u, v, s);
             if (s.swapRB) {
               const t = r;
@@ -1693,10 +1764,10 @@
           rgba,
           expectedBytes,
           getRaw: (x, y) => {
-            const yv = byteAt(bytes, yBase + y * strideY + x);
+            const yv = readYuvSample(bytes, yBase + y * strideY + x * bps, sample, s);
             const cx = x >> 1;
-            let u = byteAt(bytes, planeU + y * strideU + cx);
-            let v = byteAt(bytes, planeV + y * strideV + cx);
+            let u = readYuvSample(bytes, planeU + y * strideU + cx * bps, sample, s);
+            let v = readYuvSample(bytes, planeV + y * strideV + cx * bps, sample, s);
             if (s.swapUV) {
               const t = u;
               u = v;
@@ -1900,38 +1971,39 @@
         const w = Math.max(1, s.width | 0);
         const h = Math.max(1, s.height | 0);
         const offset = Math.max(0, s.offset | 0);
+        const yuvBytes = yuvSampleInfo(s).bytesPerSample;
 
         switch (s.format) {
           case "nv12":
           case "nv21": {
-            const y = (s.stride0 > 0 ? s.stride0 : w) * h;
-            const uv = (s.stride1 > 0 ? s.stride1 : w) * Math.ceil(h / 2);
+            const y = (s.stride0 > 0 ? s.stride0 : w * yuvBytes) * h;
+            const uv = (s.stride1 > 0 ? s.stride1 : w * yuvBytes) * Math.ceil(h / 2);
             return offset + y + uv;
           }
           case "nv16":
           case "nv61": {
-            const y = (s.stride0 > 0 ? s.stride0 : w) * h;
-            const uv = (s.stride1 > 0 ? s.stride1 : w) * h;
+            const y = (s.stride0 > 0 ? s.stride0 : w * yuvBytes) * h;
+            const uv = (s.stride1 > 0 ? s.stride1 : w * yuvBytes) * h;
             return offset + y + uv;
           }
           case "yuyv":
           case "uyvy":
-            return offset + (s.stride0 > 0 ? s.stride0 : w * 2) * h;
+            return offset + (s.stride0 > 0 ? s.stride0 : w * 2 * yuvBytes) * h;
           case "i420":
           case "yv12": {
             const cw = Math.ceil(w / 2);
             const ch = Math.ceil(h / 2);
-            const y = (s.stride0 > 0 ? s.stride0 : w) * h;
-            const u = (s.stride1 > 0 ? s.stride1 : cw) * ch;
-            const v = (s.stride2 > 0 ? s.stride2 : cw) * ch;
+            const y = (s.stride0 > 0 ? s.stride0 : w * yuvBytes) * h;
+            const u = (s.stride1 > 0 ? s.stride1 : cw * yuvBytes) * ch;
+            const v = (s.stride2 > 0 ? s.stride2 : cw * yuvBytes) * ch;
             return offset + y + u + v;
           }
           case "yuv422p":
           case "yvu422p": {
             const cw = Math.ceil(w / 2);
-            const y = (s.stride0 > 0 ? s.stride0 : w) * h;
-            const u = (s.stride1 > 0 ? s.stride1 : cw) * h;
-            const v = (s.stride2 > 0 ? s.stride2 : cw) * h;
+            const y = (s.stride0 > 0 ? s.stride0 : w * yuvBytes) * h;
+            const u = (s.stride1 > 0 ? s.stride1 : cw * yuvBytes) * h;
+            const v = (s.stride2 > 0 ? s.stride2 : cw * yuvBytes) * h;
             return offset + y + u + v;
           }
           case "gray8":
@@ -2396,6 +2468,10 @@
 
       function settingsLabel(s) {
         const core = `${s.format} ${s.width}x${s.height}`;
+        if (formatInfo(s.format).kind === "yuv") {
+          const depth = Math.max(8, Math.min(16, s.yuvBitDepth | 0));
+          return depth > 8 ? `${core} ${depth}-bit ${s.byteOrder === "big" ? "BE" : "LE"}` : core;
+        }
         if (!s.format.startsWith("bayer")) return core;
         const extra = [];
         if (s.format === "bayer16") extra.push(`${s.bayerBitDepth}-bit`);
@@ -2406,7 +2482,7 @@
       }
 
       function candidateKey(s) {
-        return `${s.format}|${s.width}|${s.height}|${s.bayerPattern}|${s.byteOrder}|${s.bayerBitDepth}`;
+        return `${s.format}|${s.width}|${s.height}|${s.bayerPattern}|${s.byteOrder}|${s.yuvBitDepth}|${s.bayerBitDepth}`;
       }
 
       function parseGuessWidths(text) {
@@ -2483,6 +2559,7 @@
         const base = slot.settings;
         const dims = buildGuessDimensions(base, opts);
         const yuvFormats = ["nv12", "nv21", "nv16", "uyvy", "yuyv", "i420"];
+        const yuvDepths = [...new Set([base.yuvBitDepth, 8, 10, 12])].filter((x) => x >= 8 && x <= 16);
         const rgbFormats = ["rgb24", "rgba32"];
         const bayerPatterns = ["RGGB", "BGGR", "GRBG", "GBRG"];
         const bayerEndians = opts.bayerBothEndians ? ["little", "big"] : [base.byteOrder];
@@ -2496,7 +2573,9 @@
         for (const [w, h] of dims) {
           if (enableYuv) {
             for (const fmt of yuvFormats) {
-              candidates.push({ ...base, width: w, height: h, format: fmt });
+              for (const depth of yuvDepths) {
+                candidates.push({ ...base, width: w, height: h, format: fmt, yuvBitDepth: depth });
+              }
             }
           }
           if (enableRgb) {
@@ -2681,6 +2760,7 @@
           stride1Input,
           stride2Input,
           byteOrderSelect,
+          yuvBitDepthSelect,
           bayerBitDepthSelect,
           colorSpaceSelect,
           treatLinearInput,
