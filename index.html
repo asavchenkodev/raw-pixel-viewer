@@ -126,6 +126,35 @@
       gap: 8px;
     }
 
+    .save-row {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) 1px 92px;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .save-row button {
+      white-space: nowrap;
+    }
+
+    .save-format-label select {
+      padding-left: 7px;
+      padding-right: 7px;
+    }
+
+    .save-divider {
+      width: 1px;
+      height: 30px;
+      background: var(--line);
+      align-self: end;
+    }
+
+    .view-tools-row {
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+      margin-top: 2px;
+    }
+
     .compact-input {
       padding: 5px 7px;
     }
@@ -250,16 +279,43 @@
     .status {
       padding: 8px 10px;
       display: grid;
-      gap: 2px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
       font-size: 12px;
       color: var(--muted);
       min-height: 54px;
       background: rgba(5, 8, 12, 0.35);
     }
 
+    .status-lines {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
     .status strong {
       color: var(--text);
       font-weight: 600;
+    }
+
+    .status-action {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+    }
+
+    .status-action svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .warn {
@@ -440,28 +496,25 @@
         <button id="loadBtn" type="button">Load To Active Slot</button>
         <div class="muted">
           <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span>switch slots
+          <span class="kbd">0</span>diff latest
         </div>
       </div>
 
       <div class="section">
-        <div><strong>View</strong></div>
-        <div class="row">
-          <button id="fitBtn" type="button">Fit Image</button>
-          <button id="resetViewBtn" type="button">Reset View</button>
-        </div>
-        <div class="row">
-          <label>
+        <div class="save-row">
+          <button id="saveBtn" type="button">Save Image To File</button>
+          <div class="save-divider" aria-hidden="true"></div>
+          <label class="save-format-label">
             Save As
             <select id="saveFormatSelect">
               <option value="image/png">PNG</option>
               <option value="image/jpeg">JPEG</option>
             </select>
           </label>
-          <button id="saveBtn" type="button">Save Current</button>
         </div>
-        <div class="row">
-          <button id="guessBtn" type="button">Guess Format (Overlay)</button>
-          <button id="diffBtn" type="button">Diff Latest (0): Off</button>
+        <div class="row view-tools-row">
+          <button id="guessBtn" type="button">Guess Format</button>
+          <button id="diffBtn" type="button">Diff Latest: Off</button>
         </div>
       </div>
 
@@ -628,9 +681,23 @@
         </div>
       </div>
       <div class="status">
-        <div id="fileStatus">No file loaded</div>
-        <div id="pixelStatus">Pixel: -</div>
-        <div id="warnStatus"></div>
+        <div class="status-lines">
+          <div id="fileStatus">No file loaded</div>
+          <div id="pixelStatus">Pixel: -</div>
+          <div id="warnStatus"></div>
+        </div>
+        <button id="fitStatusBtn" class="status-action" type="button" title="Fit image" aria-label="Fit image">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3H3v5"></path>
+            <path d="M3 3l6 6"></path>
+            <path d="M16 3h5v5"></path>
+            <path d="M21 3l-6 6"></path>
+            <path d="M8 21H3v-5"></path>
+            <path d="M3 21l6-6"></path>
+            <path d="M16 21h5v-5"></path>
+            <path d="M21 21l-6-6"></path>
+          </svg>
+        </button>
       </div>
     </section>
   </div>
@@ -689,8 +756,7 @@
       const loadBtn = document.getElementById("loadBtn");
       const guessBtn = document.getElementById("guessBtn");
       const diffBtn = document.getElementById("diffBtn");
-      const fitBtn = document.getElementById("fitBtn");
-      const resetViewBtn = document.getElementById("resetViewBtn");
+      const fitStatusBtn = document.getElementById("fitStatusBtn");
       const saveFormatSelect = document.getElementById("saveFormatSelect");
       const saveBtn = document.getElementById("saveBtn");
       const fileInput = document.getElementById("fileInput");
@@ -1339,7 +1405,7 @@
       }
 
       function updateDiffButtonState() {
-        diffBtn.textContent = `Diff Latest (0): ${diffMode ? "On" : "Off"}`;
+        diffBtn.textContent = `Diff Latest: ${diffMode ? "On" : "Off"}`;
       }
 
       function setDiffMode(enabled) {
@@ -3033,7 +3099,7 @@
           guessRunning = false;
           guessBtn.disabled = false;
           guessRunBtn.disabled = false;
-          guessBtn.textContent = "Guess Format (Overlay)";
+          guessBtn.textContent = "Guess Format";
         }
       }
 
@@ -3060,7 +3126,7 @@
           fileInput.value = "";
         });
 
-        fitBtn.addEventListener("click", () => {
+        fitStatusBtn.addEventListener("click", () => {
           const decoded = getRenderTarget().decoded;
           if (!decoded) return;
           fitViewToImage(decoded);
@@ -3071,10 +3137,6 @@
         });
         saveBtn.addEventListener("click", () => {
           saveCurrentImage();
-        });
-
-        resetViewBtn.addEventListener("click", () => {
-          resetView();
         });
 
         guessBtn.addEventListener("click", () => {
