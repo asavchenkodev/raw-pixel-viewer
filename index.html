@@ -6,11 +6,11 @@
   <title>Raw Pixel Viewer - Browser NV12, YUV, Bayer and RGB File Viewer</title>
   <meta
     name="description"
-    content="Open raw pixel files in the browser. Preview NV12, NV21, YUV420/YUV422 planar, YUYV, UYVY, Bayer RAW, RGB and grayscale data with stride, endian, bit-depth, histogram, diff and format guessing tools."
+    content="Open raw pixel files in the browser. Preview NV12, NV21, P010, YUV420/YUV422 planar, YUYV, UYVY, Bayer RAW, RGB and grayscale data with stride, endian, bit-depth, histogram, diff and format guessing tools."
   />
   <meta
     name="keywords"
-    content="raw pixel viewer, raw image viewer, NV12 viewer, YUV viewer, YUV420 viewer, YUV422 viewer, Bayer RAW viewer, RAW10 viewer, RAW12 viewer, browser image viewer"
+    content="raw pixel viewer, raw image viewer, NV12 viewer, YUV viewer, YUV420 viewer, YUV422 viewer, Bayer RAW viewer, RAW10 viewer, RAW12 viewer, P010 viewer, browser image viewer"
   />
   <meta name="robots" content="index, follow" />
   <meta name="application-name" content="Raw Pixel Viewer" />
@@ -19,13 +19,13 @@
   <meta property="og:title" content="Raw Pixel Viewer - Browser NV12, YUV, Bayer and RGB File Viewer" />
   <meta
     property="og:description"
-    content="Inspect raw pixel buffers directly in your browser, including NV12, planar YUV, packed YUV422, Bayer RAW, RGB and grayscale formats."
+    content="Inspect raw pixel buffers directly in your browser, including NV12, P010, planar YUV, packed YUV422, Bayer RAW, RGB and grayscale formats."
   />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Raw Pixel Viewer - Browser NV12, YUV, Bayer and RGB File Viewer" />
   <meta
     name="twitter:description"
-    content="Inspect raw pixel buffers directly in your browser, including NV12, planar YUV, packed YUV422, Bayer RAW, RGB and grayscale formats."
+    content="Inspect raw pixel buffers directly in your browser, including NV12, P010, planar YUV, packed YUV422, Bayer RAW, RGB and grayscale formats."
   />
   <script type="application/ld+json">
     {
@@ -34,7 +34,7 @@
       "name": "Raw Pixel Viewer",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Any modern web browser",
-      "description": "Browser-based raw pixel viewer for NV12, NV21, YUV420/YUV422 planar, YUYV, UYVY, Bayer RAW, RGB and grayscale files with stride, endian, bit-depth, histogram, diff and format guessing tools.",
+      "description": "Browser-based raw pixel viewer for NV12, NV21, P010, YUV420/YUV422 planar, YUYV, UYVY, Bayer RAW, RGB and grayscale files with stride, endian, bit-depth, histogram, diff and format guessing tools.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -140,7 +140,8 @@
     .app {
       display: grid;
       height: 100%;
-      grid-template-columns: 296px minmax(0, 1fr);
+      --panel-w: 296px;
+      grid-template-columns: var(--panel-w) minmax(0, 1fr);
       grid-template-rows: 40px minmax(0, 1fr) 28px auto;
       grid-template-areas:
         "head head"
@@ -385,16 +386,50 @@
     /* ---------- Header ---------- */
     .head {
       grid-area: head;
-      display: flex;
+      display: grid;
+      /* First column matches the settings panel, so Single/Split/Grid always starts
+         where the image view starts; optional controls sit centred in the rest. */
+      grid-template-columns: var(--panel-w) auto minmax(0, 1fr) auto;
       align-items: center;
-      gap: 8px;
-      padding: 0 8px;
+      gap: 0;
+      padding: 0;
       min-width: 0;
       background: var(--panel);
       border-bottom: 1px solid var(--line);
       overflow-x: auto;
       overflow-y: hidden;
       scrollbar-width: none;
+    }
+
+    .head-left,
+    .head-mid,
+    .head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .head-left {
+      padding: 0 8px;
+      overflow: hidden;
+    }
+
+    .head-layout {
+      margin-left: 8px;
+    }
+
+    .head-mid {
+      justify-content: center;
+      padding: 0 8px;
+    }
+
+    .head-right {
+      padding-right: 8px;
+    }
+
+    .app.panel-toggled .head {
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
     }
 
     .brand {
@@ -1140,6 +1175,53 @@
       top: 4px;
     }
 
+    .card .del {
+      position: absolute;
+      right: 4px;
+      top: 4px;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card .del svg {
+      width: 10px;
+      height: 10px;
+      stroke-width: 2;
+    }
+
+    .card:hover .del,
+    .card:focus-within .del {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .card:hover .tag,
+    .card:focus-within .tag {
+      visibility: hidden;
+    }
+
+    .card .del:hover {
+      background: var(--err);
+      border-color: var(--err);
+      color: #fff;
+    }
+
+    @media (hover: none) {
+      .card .del {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
     .card .chk {
       position: absolute;
       right: 4px;
@@ -1641,6 +1723,11 @@
         display: none;
       }
 
+      .app .head,
+      .app.panel-toggled .head {
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+      }
+
       .card {
         flex-basis: 116px;
         grid-template-rows: 64px auto;
@@ -1664,6 +1751,7 @@
 <body>
   <div id="app" class="app">
     <header class="head">
+      <div class="head-left">
       <button id="panelToggleBtn" class="btn icon ghost" type="button" title="Show or hide the settings panel" aria-label="Toggle settings panel">
         <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12M5 2.5v3M11 6.5v3M7 10.5v3"/></svg>
       </button>
@@ -1671,8 +1759,8 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="6" height="6" fill="#ff7a1a"/><rect x="9" y="1" width="6" height="6" fill="#4fb6c9"/><rect x="1" y="9" width="6" height="6" fill="#7cc36b"/><rect x="9" y="9" width="6" height="6" fill="#a493f2"/></svg>
         <span>Raw Pixel Viewer</span>
       </div>
-      <div class="spacer"></div>
-      <div class="seg" role="group" aria-label="View layout">
+      </div>
+      <div class="seg head-layout" role="group" aria-label="View layout">
         <button id="singleBtn" type="button" title="Single view (S)">
           <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10"/></svg><span class="t">Single</span>
         </button>
@@ -1686,6 +1774,7 @@
           <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
         </button>
       </div>
+      <div class="head-mid">
       <div id="compareSeg" class="seg" role="group" aria-label="Compare mode" hidden>
         <button type="button" data-compare="side">Side by side</button>
         <button type="button" data-compare="wipe">Wipe</button>
@@ -1695,7 +1784,8 @@
         <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.5-1.5a2.5 2.5 0 0 1 3.5 3.5L10.5 8M9 11.5l-1.5 1.5a2.5 2.5 0 0 1-3.5-3.5L5.5 8"/></svg>
         <span class="t">Linked zoom</span>
       </button>
-      <div class="head-sep"></div>
+      </div>
+      <div class="head-right">
       <div class="seg" role="group" aria-label="Zoom">
         <button id="fitBtn" type="button" title="Fit (F)">Fit</button>
         <button id="oneBtn" type="button" title="Actual pixels (0)">1:1</button>
@@ -1710,6 +1800,7 @@
         <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 13.5h11"/></svg>
         <span class="t">Export</span>
       </button>
+      </div>
     </header>
 
     <aside id="panel" class="panel" aria-label="Decode settings">
@@ -1741,8 +1832,8 @@
         <section class="sec" role="tabpanel">
           <div class="fam" data-fam="yuv">
             <label class="field">Layout<select id="yuvLayoutSelect" data-key="format"></select></label>
-            <div class="grid2" data-show="yuvColor">
-              <label class="field">Bit depth
+            <div class="grid2">
+              <label class="field" data-show="yuvDepth">Bit depth
                 <select data-key="yuvBitDepth" data-type="int">
                   <option value="8">8</option>
                   <option value="10">10 in 16</option>
@@ -1751,14 +1842,21 @@
                   <option value="16">16</option>
                 </select>
               </label>
-              <label class="field">Matrix
+              <label class="field" data-show="yuvColor">Matrix
                 <select data-key="colorSpace">
                   <option value="srgb">BT.601</option>
                   <option value="bt709">BT.709</option>
+                  <option value="bt2020">BT.2020</option>
                 </select>
               </label>
             </div>
-            <div class="grid2" data-show="yuvColor">
+            <div class="grid2">
+              <label class="field" data-show="yuvColor">Range
+                <select data-key="yuvRange">
+                  <option value="limited">Limited (16-235)</option>
+                  <option value="full">Full (0-255)</option>
+                </select>
+              </label>
               <label class="field" data-show="yuvEndian">Endianness
                 <select data-key="byteOrder">
                   <option value="little">Little</option>
@@ -1766,17 +1864,13 @@
                 </select>
               </label>
             </div>
+            <label class="check" data-show="yuvMsb"><input type="checkbox" data-key="msbAligned" /> MSB aligned (P010 style)</label>
             <label class="check" data-show="yuvColor"><input type="checkbox" data-key="swapUV" /> Swap U / V</label>
           </div>
 
           <div class="fam" data-fam="rgb">
             <label class="field">Layout<select id="rgbLayoutSelect" data-key="format"></select></label>
-            <label class="field">Transfer
-              <select data-key="colorSpace">
-                <option value="srgb">sRGB</option>
-                <option value="bt709">BT.709</option>
-              </select>
-            </label>
+            <label class="check" data-show="rgbAlpha"><input type="checkbox" data-key="useAlpha" /> Use alpha (off: 4th byte is padding)</label>
           </div>
 
           <div class="fam" data-fam="bayer">
@@ -1805,11 +1899,12 @@
               </label>
               <label class="field">Demosaic
                 <select data-key="demosaic" data-type="bool">
-                  <option value="true">Neighbour avg</option>
+                  <option value="true">Bilinear</option>
                   <option value="false">None (mosaic)</option>
                 </select>
               </label>
             </div>
+            <label class="check" data-show="bayerMsb"><input type="checkbox" data-key="msbAligned" /> MSB aligned in 16-bit word</label>
           </div>
 
           <div class="display-opts" data-show="display">
@@ -1941,13 +2036,15 @@
         { value: "yv12", label: "YV12 / YVU420P (planar)", kind: "yuv" },
         { value: "yuv422p", label: "YUV422P (planar)", kind: "yuv" },
         { value: "yvu422p", label: "YVU422P (planar)", kind: "yuv" },
+        { value: "p010", label: "P010 (NV12, 10-bit MSB aligned)", kind: "yuv" },
         { value: "gray8", label: "GRAY8 / Y8", kind: "gray" },
+        { value: "gray16", label: "GRAY16 / Y10-Y16 (16-bit words)", kind: "gray" },
         { value: "rgb24", label: "RGB24", kind: "rgb" },
         { value: "bgr24", label: "BGR24", kind: "rgb" },
-        { value: "rgba32", label: "RGBA32", kind: "rgb" },
-        { value: "bgra32", label: "BGRA32", kind: "rgb" },
-        { value: "argb32", label: "ARGB32", kind: "rgb" },
-        { value: "abgr32", label: "ABGR32", kind: "rgb" },
+        { value: "rgba32", label: "RGBA32 / RGBX32", kind: "rgb" },
+        { value: "bgra32", label: "BGRA32 / BGRX32", kind: "rgb" },
+        { value: "argb32", label: "ARGB32 / XRGB32", kind: "rgb" },
+        { value: "abgr32", label: "ABGR32 / XBGR32", kind: "rgb" },
         { value: "bayer8", label: "Bayer 8-bit", kind: "bayer" },
         { value: "bayer16", label: "Bayer in 16-bit words", kind: "bayer" },
         { value: "bayer10mipi", label: "Bayer MIPI RAW10 (packed)", kind: "bayer" },
@@ -1965,6 +2062,9 @@
         byteOrder: "little",
         yuvBitDepth: 8,
         colorSpace: "srgb",
+        yuvRange: "limited",
+        msbAligned: false,
+        useAlpha: false,
         treatLinear: false,
         demosaic: true,
         swapUV: false,
@@ -2055,6 +2155,7 @@
       let syncingControls = false;
       let renderQueued = false;
       let guessRunning = false;
+      let guessRun = 0;
       let guessTargetId = null;
       let diffCache = { key: "", decoded: null, error: "" };
       let diffHistogramCache = { key: "", data: null };
@@ -2424,67 +2525,8 @@
         return v | 0;
       }
 
-      function encodeDisplayValue(v, colorSpace) {
-        const x = Math.max(0, Math.min(1, v / 255));
-        let y;
-        if (colorSpace === "bt709") {
-          y = x < 0.018 ? (4.5 * x) : (1.099 * Math.pow(x, 0.45) - 0.099);
-        } else {
-          y = x <= 0.0031308 ? (12.92 * x) : (1.055 * Math.pow(x, 1 / 2.4) - 0.055);
-        }
-        return clampByte(y * 255);
-      }
-
-      function applyLinearDisplay(r, g, b, s, forceLinear = false) {
-        if (!s.treatLinear && !forceLinear) return [r, g, b];
-        return [
-          encodeDisplayValue(r, s.colorSpace),
-          encodeDisplayValue(g, s.colorSpace),
-          encodeDisplayValue(b, s.colorSpace)
-        ];
-      }
-
-      function yuvToRgb(y, u, v, s) {
-        const uu = u - 128;
-        const vv = v - 128;
-        let r;
-        let g;
-        let b;
-        if (s.colorSpace === "bt709") {
-          r = y + 1.5748 * vv;
-          g = y - 0.1873 * uu - 0.4681 * vv;
-          b = y + 1.8556 * uu;
-        } else {
-          r = y + 1.402 * vv;
-          g = y - 0.344136 * uu - 0.714136 * vv;
-          b = y + 1.772 * uu;
-        }
-        const clipped = [clampByte(r), clampByte(g), clampByte(b)];
-        return applyLinearDisplay(clipped[0], clipped[1], clipped[2], s);
-      }
-
       function byteAt(bytes, index) {
         return index >= 0 && index < bytes.length ? bytes[index] : 0;
-      }
-
-      function yuvSampleInfo(s) {
-        const bitDepth = Math.max(8, Math.min(16, s.yuvBitDepth | 0));
-        const bytesPerSample = bitDepth > 8 ? 2 : 1;
-        const maxValue = bitDepth >= 16 ? 0xffff : ((1 << bitDepth) - 1);
-        return { bitDepth, bytesPerSample, maxValue };
-      }
-
-      function readYuvSample(bytes, index, info, s) {
-        if (info.bytesPerSample === 1) return byteAt(bytes, index);
-        const b0 = byteAt(bytes, index);
-        const b1 = byteAt(bytes, index + 1);
-        const word = s.byteOrder === "big" ? ((b0 << 8) | b1) : (b0 | (b1 << 8));
-        return word & info.maxValue;
-      }
-
-      function yuvSampleToByte(value, info) {
-        if (info.bitDepth <= 8) return value;
-        return clampByte((value * 255) / info.maxValue);
       }
 
       function formatInfo(value) {
@@ -2515,6 +2557,9 @@
           byteOrder: s.byteOrder,
           yuvBitDepth: s.yuvBitDepth,
           colorSpace: s.colorSpace,
+          yuvRange: s.yuvRange,
+          msbAligned: s.msbAligned,
+          useAlpha: s.useAlpha,
           treatLinear: s.treatLinear,
           demosaic: s.demosaic,
           swapUV: s.swapUV,
@@ -2573,6 +2618,9 @@
           s.yuvBitDepth,
           s.bayerBitDepth,
           s.colorSpace,
+          s.yuvRange,
+          s.msbAligned,
+          s.useAlpha,
           s.treatLinear,
           s.demosaic,
           s.swapUV,
@@ -2583,6 +2631,9 @@
 
       function guessSettingsFromFilename(name, settings) {
         const lower = name.toLowerCase();
+        // Token test: the word must not be glued to other letters/digits on either side
+        // ("bt601_full" matches "full", "fullhd" does not).
+        const tok = (re) => new RegExp(`(?:^|[^a-z0-9])(?:${re})(?=$|[^a-z0-9])`).exec(lower);
 
         const dimMatches = [...lower.matchAll(/(?:^|[\s_\-[(])(\d{2,5})\s*[x:]\s*(\d{2,5})(?:$|[\s_\-)\].])/g)];
         const chosen = dimMatches.length ? dimMatches[dimMatches.length - 1] : null;
@@ -2591,54 +2642,68 @@
           settings.height = clampInt(chosen[2], settings.height, 1);
         }
 
-        if (lower.includes("nv12")) settings.format = "nv12";
-        else if (lower.includes("nv21")) settings.format = "nv21";
-        else if (lower.includes("nv16")) settings.format = "nv16";
-        else if (lower.includes("nv61")) settings.format = "nv61";
-        else if (lower.includes("uyvy")) settings.format = "uyvy";
-        else if (lower.includes("yuyv") || lower.includes("yuy2")) settings.format = "yuyv";
-        else if (lower.includes("i420") || lower.includes("yuv420p") || lower.includes("planaryuv420") || lower.includes("yuv420")) settings.format = "i420";
-        else if (lower.includes("yv12")) settings.format = "yv12";
-        else if (lower.includes("yuv422p") || lower.includes("planaryuv422") || lower.includes("yuv422")) settings.format = "yuv422p";
-        else if (lower.includes("rgba")) settings.format = "rgba32";
-        else if (lower.includes("bgra")) settings.format = "bgra32";
-        else if (lower.includes("argb")) settings.format = "argb32";
-        else if (lower.includes("abgr")) settings.format = "abgr32";
-        else if (lower.includes("bgr")) settings.format = "bgr24";
-        else if (lower.includes("rgb")) settings.format = "rgb24";
-        else if (lower.includes("mipi10") || lower.includes("raw10")) {
-          settings.format = "bayer10mipi";
-          settings.bayerBitDepth = 10;
-        } else if (lower.includes("mipi12") || lower.includes("raw12")) {
-          settings.format = "bayer12mipi";
-          settings.bayerBitDepth = 12;
-        }
-        else if (lower.includes("bayer")) settings.format = "bayer8";
+        let format = null;
+        if (lower.includes("p010")) format = "p010";
+        else if (lower.includes("nv12")) format = "nv12";
+        else if (lower.includes("nv21")) format = "nv21";
+        else if (lower.includes("nv16")) format = "nv16";
+        else if (lower.includes("nv61")) format = "nv61";
+        else if (lower.includes("uyvy")) format = "uyvy";
+        else if (lower.includes("yuyv") || lower.includes("yuy2")) format = "yuyv";
+        else if (lower.includes("yv12")) format = "yv12";
+        else if (lower.includes("yvu422p")) format = "yvu422p";
+        else if (lower.includes("i420") || lower.includes("yuv420p") || lower.includes("planaryuv420") || lower.includes("yuv420")) format = "i420";
+        else if (lower.includes("yuv422p") || lower.includes("planaryuv422") || lower.includes("yuv422")) format = "yuv422p";
+        else if (lower.includes("mipi10") || lower.includes("raw10")) format = "bayer10mipi";
+        else if (lower.includes("mipi12") || lower.includes("raw12")) format = "bayer12mipi";
+        else if (lower.includes("bayer16") || lower.includes("raw16")) format = "bayer16";
+        else if (lower.includes("bayer8") || lower.includes("raw8")) format = "bayer8";
+        else if (lower.includes("gray16") || lower.includes("grey16") || tok("y1[0-6]")) format = "gray16";
+        else if (lower.includes("gray") || lower.includes("grey") || tok("y8")) format = "gray8";
+        else if (lower.includes("rgba") || lower.includes("rgbx")) format = "rgba32";
+        else if (lower.includes("bgra") || lower.includes("bgrx")) format = "bgra32";
+        else if (lower.includes("argb") || lower.includes("xrgb")) format = "argb32";
+        else if (lower.includes("abgr") || lower.includes("xbgr")) format = "abgr32";
+        else if (lower.includes("bgr")) format = "bgr24";
+        else if (lower.includes("rgb")) format = "rgb24";
+        else if (lower.includes("bayer") || /(?:rggb|bggr|grbg|gbrg)/.test(lower)) format = "bayer8";
+        if (format) settings.format = format;
+        const kind = formatInfo(settings.format).kind;
 
         if (lower.includes("rggb")) settings.bayerPattern = "RGGB";
         else if (lower.includes("bggr")) settings.bayerPattern = "BGGR";
         else if (lower.includes("grbg")) settings.bayerPattern = "GRBG";
         else if (lower.includes("gbrg")) settings.bayerPattern = "GBRG";
 
-        const hasBigEndian = /(?:^|[_\-.([ ])(?:be|bigendian|big-endian)(?:$|[_\-. )\]])/.test(lower);
-        const hasLittleEndian = /(?:^|[_\-.([ ])(?:le|littleendian|little-endian)(?:$|[_\-. )\]])/.test(lower);
-        const yuvEndianMatch = /yuv(?:420|422)?p?(?:8|10|12|14|16)(le|be)(?:$|[^a-z0-9])/.exec(lower);
-        if (hasBigEndian || (yuvEndianMatch && yuvEndianMatch[1] === "be")) {
-          settings.byteOrder = "big";
-        } else if (hasLittleEndian || (yuvEndianMatch && yuvEndianMatch[1] === "le")) {
-          settings.byteOrder = "little";
-        }
+        const yuvEndianMatch = /(?:yuv(?:420|422|444)?p?|gray|y)(?:8|10|12|14|16)(le|be)(?:$|[^a-z0-9])/.exec(lower);
+        if (tok("be|bigendian|big-endian") || (yuvEndianMatch && yuvEndianMatch[1] === "be")) settings.byteOrder = "big";
+        else if (tok("le|littleendian|little-endian") || (yuvEndianMatch && yuvEndianMatch[1] === "le")) settings.byteOrder = "little";
 
-        const yuvDepthMatch = /(?:^|[^0-9])(8|10|12|14|16)\s*[-_ ]?bit(?:$|[^0-9])/.exec(lower) ||
-          /yuv(?:420|422)?p?(8|10|12|14|16)(?:le|be)?(?:$|[^a-z0-9])/.exec(lower);
-        if (yuvDepthMatch && (formatInfo(settings.format).kind === "yuv" || lower.includes("yuv") || lower.includes("nv"))) {
-          settings.yuvBitDepth = clampInt(yuvDepthMatch[1], settings.yuvBitDepth, 8);
+        // Bit depth: "10bit", "12-bit", or the depth inside yuv420p10le / gray10 / y12.
+        const depthMatch = /(?:^|[^0-9])(8|10|12|14|16)\s*[-_ ]?bits?(?:$|[^0-9a-z])/.exec(lower) ||
+          /(?:yuv(?:420|422|444)?p?|gray|grey)(8|10|12|14|16)(?:le|be)?(?:$|[^a-z0-9])/.exec(lower) ||
+          tok("y(10|12|14|16)");
+        const depth = depthMatch ? clampInt(depthMatch[1], 8, 8) : 0;
+        if (kind === "bayer") {
+          if (settings.format === "bayer16") settings.bayerBitDepth = depth || (lower.includes("raw16") || lower.includes("bayer16") ? 16 : settings.bayerBitDepth);
+        } else if (kind === "yuv" || kind === "gray") {
+          if (depth) settings.yuvBitDepth = depth;
+          else if (settings.format === "gray16") settings.yuvBitDepth = 16;
+          else if (format && format !== "p010") settings.yuvBitDepth = 8;
         }
+        if (/msb/.test(lower)) settings.msbAligned = true;
+        else if (/lsb/.test(lower)) settings.msbAligned = false;
+
+        if (tok("full|fullrange|full-range|pc|jpeg")) settings.yuvRange = "full";
+        else if (tok("limited|tv|studio|video")) settings.yuvRange = "limited";
+        if (tok("bt\\.?709|rec\\.?709|709")) settings.colorSpace = "bt709";
+        else if (tok("bt\\.?2020|rec\\.?2020|2020")) settings.colorSpace = "bt2020";
+        else if (tok("bt\\.?601|rec\\.?601|601")) settings.colorSpace = "srgb";
       }
 
       function ensureDecoded(slot) {
         if (!slot.bytes) return null;
-        const key = `${settingsKey(slot.settings)}|${slot.bytes.length}`;
+        const key = decodeKeyOf(slot);
         if (slot.decoded && slot.decodedKey === key) return slot.decoded;
         try {
           const decoded = decodeFrame(slot.bytes, slot.settings);
@@ -2717,736 +2782,605 @@
         return decoded;
       }
 
-      function decodeFrame(bytes, settings) {
-        const s = { ...settings };
-        const width = clampInt(s.width, 1, 1);
-        const height = clampInt(s.height, 1, 1);
-        if (width <= 0 || height <= 0) {
-          throw new Error("Width and height must be > 0");
-        }
+      // ===== Decoding =====
+      // formatLayout() describes where every sample lives (per component: base offset,
+      // row stride, byte step between samples, chroma subsampling shifts) and the
+      // expected file size. Decoders, estimateBytes, getRaw and sampleLocation all read
+      // from that one description, and the decode loops index typed arrays directly.
 
-        let decoded;
+      const YUV_MATRIX = {
+        srgb: [0.299, 0.114], // BT.601 (value name kept for saved presets)
+        bt709: [0.2126, 0.0722],
+        bt2020: [0.2627, 0.0593]
+      };
+
+      function yuvSampleInfo(s) {
+        if (s.format === "p010") return { bitDepth: 10, bytesPerSample: 2, maxValue: 1023, shift: 6, big: false };
+        if (s.format === "gray8") return { bitDepth: 8, bytesPerSample: 1, maxValue: 255, shift: 0, big: false };
+        let bitDepth = Math.max(8, Math.min(16, s.yuvBitDepth | 0));
+        if (s.format === "gray16" && bitDepth === 8) bitDepth = 16;
+        const bytesPerSample = bitDepth > 8 ? 2 : 1;
+        const maxValue = bitDepth >= 16 ? 0xffff : (1 << bitDepth) - 1;
+        const shift = bytesPerSample === 2 && s.msbAligned ? 16 - bitDepth : 0;
+        return { bitDepth, bytesPerSample, maxValue, shift, big: s.byteOrder === "big" };
+      }
+
+      function bayerSampleInfo(s) {
         switch (s.format) {
-          case "nv12":
-            decoded = decodeSemiPlanar(bytes, s, { order: "UV", is420: true });
-            break;
-          case "nv21":
-            decoded = decodeSemiPlanar(bytes, s, { order: "VU", is420: true });
-            break;
-          case "nv16":
-            decoded = decodeSemiPlanar(bytes, s, { order: "UV", is420: false });
-            break;
-          case "nv61":
-            decoded = decodeSemiPlanar(bytes, s, { order: "VU", is420: false });
-            break;
-          case "yuyv":
-            decoded = decodePacked422(bytes, s, "YUYV");
-            break;
-          case "uyvy":
-            decoded = decodePacked422(bytes, s, "UYVY");
-            break;
-          case "i420":
-            decoded = decodePlanar420(bytes, s, false);
-            break;
-          case "yv12":
-            decoded = decodePlanar420(bytes, s, true);
-            break;
-          case "yuv422p":
-            decoded = decodePlanar422(bytes, s, false);
-            break;
-          case "yvu422p":
-            decoded = decodePlanar422(bytes, s, true);
-            break;
-          case "gray8":
-            decoded = decodeGray8(bytes, s);
-            break;
-          case "rgb24":
-            decoded = decodeInterleaved(bytes, s, "RGB");
-            break;
-          case "bgr24":
-            decoded = decodeInterleaved(bytes, s, "BGR");
-            break;
-          case "rgba32":
-            decoded = decodeInterleaved(bytes, s, "RGBA");
-            break;
-          case "bgra32":
-            decoded = decodeInterleaved(bytes, s, "BGRA");
-            break;
-          case "argb32":
-            decoded = decodeInterleaved(bytes, s, "ARGB");
-            break;
-          case "abgr32":
-            decoded = decodeInterleaved(bytes, s, "ABGR");
-            break;
           case "bayer8":
-            decoded = decodeBayer8(bytes, s);
-            break;
-          case "bayer16":
-            decoded = decodeBayer16(bytes, s);
-            break;
+            return { bitDepth: 8, maxValue: 255 };
           case "bayer10mipi":
-            decoded = decodeBayer10Mipi(bytes, s);
-            break;
+            return { bitDepth: 10, maxValue: 1023 };
           case "bayer12mipi":
-            decoded = decodeBayer12Mipi(bytes, s);
-            break;
-          default:
-            throw new Error(`Unsupported format: ${s.format}`);
-        }
-
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d", { willReadFrequently: false });
-        const imageData = new ImageData(decoded.rgba, width, height);
-        ctx.putImageData(imageData, 0, 0);
-
-        return {
-          ...decoded,
-          width,
-          height,
-          canvas
-        };
-      }
-
-      function decodeGray8(bytes, s) {
-        const w = s.width;
-        const h = s.height;
-        const offset = s.offset;
-        const stride = s.stride0 > 0 ? s.stride0 : w;
-        const rgba = new Uint8ClampedArray(w * h * 4);
-        const expectedBytes = offset + stride * h;
-
-        let out = 0;
-        for (let y = 0; y < h; y += 1) {
-          const rowBase = offset + y * stride;
-          for (let x = 0; x < w; x += 1) {
-            const yv = byteAt(bytes, rowBase + x);
-            rgba[out] = yv;
-            rgba[out + 1] = yv;
-            rgba[out + 2] = yv;
-            rgba[out + 3] = 255;
-            out += 4;
-          }
-        }
-
-        return {
-          rgba,
-          expectedBytes,
-          getRaw: (x, y) => ({ Y: byteAt(bytes, offset + y * stride + x) })
-        };
-      }
-
-      function decodeInterleaved(bytes, s, order) {
-        const w = s.width;
-        const h = s.height;
-        const offset = s.offset;
-        const channels = order.split("");
-        const bpp = channels.length;
-        const stride = s.stride0 > 0 ? s.stride0 : w * bpp;
-        const idxR = channels.indexOf("R");
-        const idxG = channels.indexOf("G");
-        const idxB = channels.indexOf("B");
-        const idxA = channels.indexOf("A");
-        const rgba = new Uint8ClampedArray(w * h * 4);
-        const expectedBytes = offset + stride * h;
-
-        let out = 0;
-        for (let y = 0; y < h; y += 1) {
-          const rowBase = offset + y * stride;
-          for (let x = 0; x < w; x += 1) {
-            const p = rowBase + x * bpp;
-            let r = idxR >= 0 ? byteAt(bytes, p + idxR) : 0;
-            const g = idxG >= 0 ? byteAt(bytes, p + idxG) : 0;
-            let b = idxB >= 0 ? byteAt(bytes, p + idxB) : 0;
-            const a = idxA >= 0 ? byteAt(bytes, p + idxA) : 255;
-            if (s.swapRB) {
-              const t = r;
-              r = b;
-              b = t;
-            }
-            // Bayer data is linear by nature, so always apply selected display transfer.
-            [r, g, b] = applyLinearDisplay(r, g, b, s, true);
-            rgba[out] = r;
-            rgba[out + 1] = g;
-            rgba[out + 2] = b;
-            rgba[out + 3] = a;
-            out += 4;
-          }
-        }
-
-        return {
-          rgba,
-          expectedBytes,
-          getRaw: (x, y) => {
-            const p = offset + y * stride + x * bpp;
-            const raw = {};
-            for (let i = 0; i < channels.length; i += 1) {
-              raw[channels[i]] = byteAt(bytes, p + i);
-            }
-            return raw;
-          }
-        };
-      }
-
-      function decodeSemiPlanar(bytes, s, opts) {
-        const w = s.width;
-        const h = s.height;
-        const offset = s.offset;
-        const sample = yuvSampleInfo(s);
-        const bps = sample.bytesPerSample;
-        const strideY = s.stride0 > 0 ? s.stride0 : w * bps;
-        const strideUV = s.stride1 > 0 ? s.stride1 : w * bps;
-        const uvRows = opts.is420 ? Math.ceil(h / 2) : h;
-        const yBase = offset;
-        const uvBase = yBase + strideY * h;
-        const rgba = new Uint8ClampedArray(w * h * 4);
-        const expectedBytes = uvBase + strideUV * uvRows;
-
-        let out = 0;
-        for (let y = 0; y < h; y += 1) {
-          const yRow = yBase + y * strideY;
-          const uvRow = uvBase + (opts.is420 ? (y >> 1) : y) * strideUV;
-          for (let x = 0; x < w; x += 1) {
-            const yRaw = readYuvSample(bytes, yRow + x * bps, sample, s);
-            const uvIndex = uvRow + ((x >> 1) << 1) * bps;
-            let uRaw = opts.order === "UV" ? readYuvSample(bytes, uvIndex, sample, s) : readYuvSample(bytes, uvIndex + bps, sample, s);
-            let vRaw = opts.order === "UV" ? readYuvSample(bytes, uvIndex + bps, sample, s) : readYuvSample(bytes, uvIndex, sample, s);
-            if (s.swapUV) {
-              const t = uRaw;
-              uRaw = vRaw;
-              vRaw = t;
-            }
-            const yv = yuvSampleToByte(yRaw, sample);
-            const u = yuvSampleToByte(uRaw, sample);
-            const v = yuvSampleToByte(vRaw, sample);
-            let [r, g, b] = yuvToRgb(yv, u, v, s);
-            if (s.swapRB) {
-              const t = r;
-              r = b;
-              b = t;
-            }
-            rgba[out] = r;
-            rgba[out + 1] = g;
-            rgba[out + 2] = b;
-            rgba[out + 3] = 255;
-            out += 4;
-          }
-        }
-
-        return {
-          rgba,
-          expectedBytes,
-          getRaw: (x, y) => {
-            const yv = readYuvSample(bytes, yBase + y * strideY + x * bps, sample, s);
-            const uvRow = uvBase + (opts.is420 ? (y >> 1) : y) * strideUV;
-            const uvIndex = uvRow + ((x >> 1) << 1) * bps;
-            let u = opts.order === "UV" ? readYuvSample(bytes, uvIndex, sample, s) : readYuvSample(bytes, uvIndex + bps, sample, s);
-            let v = opts.order === "UV" ? readYuvSample(bytes, uvIndex + bps, sample, s) : readYuvSample(bytes, uvIndex, sample, s);
-            if (s.swapUV) {
-              const t = u;
-              u = v;
-              v = t;
-            }
-            return { Y: yv, U: u, V: v };
-          }
-        };
-      }
-
-      function decodePacked422(bytes, s, kind) {
-        const w = s.width;
-        const h = s.height;
-        const offset = s.offset;
-        const sample = yuvSampleInfo(s);
-        const bps = sample.bytesPerSample;
-        const stride = s.stride0 > 0 ? s.stride0 : w * 2 * bps;
-        const rgba = new Uint8ClampedArray(w * h * 4);
-        const expectedBytes = offset + stride * h;
-
-        let out = 0;
-        for (let y = 0; y < h; y += 1) {
-          const row = offset + y * stride;
-          for (let x = 0; x < w; x += 2) {
-            const p = row + (x >> 1) * 4 * bps;
-            let y0;
-            let y1;
-            let u;
-            let v;
-            let y0Raw;
-            let y1Raw;
-            let uRaw;
-            let vRaw;
-            if (kind === "YUYV") {
-              y0Raw = readYuvSample(bytes, p, sample, s);
-              uRaw = readYuvSample(bytes, p + bps, sample, s);
-              y1Raw = readYuvSample(bytes, p + bps * 2, sample, s);
-              vRaw = readYuvSample(bytes, p + bps * 3, sample, s);
-            } else {
-              uRaw = readYuvSample(bytes, p, sample, s);
-              y0Raw = readYuvSample(bytes, p + bps, sample, s);
-              vRaw = readYuvSample(bytes, p + bps * 2, sample, s);
-              y1Raw = readYuvSample(bytes, p + bps * 3, sample, s);
-            }
-            if (s.swapUV) {
-              const t = uRaw;
-              uRaw = vRaw;
-              vRaw = t;
-            }
-            y0 = yuvSampleToByte(y0Raw, sample);
-            y1 = yuvSampleToByte(y1Raw, sample);
-            u = yuvSampleToByte(uRaw, sample);
-            v = yuvSampleToByte(vRaw, sample);
-
-            let rgb0 = yuvToRgb(y0, u, v, s);
-            let rgb1 = yuvToRgb(y1, u, v, s);
-            if (s.swapRB) {
-              rgb0 = [rgb0[2], rgb0[1], rgb0[0]];
-              rgb1 = [rgb1[2], rgb1[1], rgb1[0]];
-            }
-
-            rgba[out] = rgb0[0];
-            rgba[out + 1] = rgb0[1];
-            rgba[out + 2] = rgb0[2];
-            rgba[out + 3] = 255;
-            out += 4;
-
-            if (x + 1 < w) {
-              rgba[out] = rgb1[0];
-              rgba[out + 1] = rgb1[1];
-              rgba[out + 2] = rgb1[2];
-              rgba[out + 3] = 255;
-              out += 4;
-            }
-          }
-        }
-
-        return {
-          rgba,
-          expectedBytes,
-          getRaw: (x, y) => {
-            const p = offset + y * stride + (x >> 1) * 4 * bps;
-            let y0;
-            let y1;
-            let u;
-            let v;
-            if (kind === "YUYV") {
-              y0 = readYuvSample(bytes, p, sample, s);
-              u = readYuvSample(bytes, p + bps, sample, s);
-              y1 = readYuvSample(bytes, p + bps * 2, sample, s);
-              v = readYuvSample(bytes, p + bps * 3, sample, s);
-            } else {
-              u = readYuvSample(bytes, p, sample, s);
-              y0 = readYuvSample(bytes, p + bps, sample, s);
-              v = readYuvSample(bytes, p + bps * 2, sample, s);
-              y1 = readYuvSample(bytes, p + bps * 3, sample, s);
-            }
-            if (s.swapUV) {
-              const t = u;
-              u = v;
-              v = t;
-            }
+            return { bitDepth: 12, maxValue: 4095 };
+          default: {
+            const bitDepth = Math.max(8, Math.min(16, s.bayerBitDepth | 0));
             return {
-              Y: (x & 1) ? y1 : y0,
-              U: u,
-              V: v
+              bitDepth,
+              maxValue: bitDepth >= 16 ? 0xffff : (1 << bitDepth) - 1,
+              shift: s.msbAligned ? 16 - bitDepth : 0,
+              big: s.byteOrder === "big"
             };
           }
+        }
+      }
+
+      // Reads one sample at byte index i; out-of-range reads return 0.
+      function sampleReader(bytes, info) {
+        const n = bytes.length;
+        if (info.bytesPerSample === 1) return (i) => (i >= 0 && i < n ? bytes[i] : 0);
+        const { shift, maxValue } = info;
+        if (info.big) return (i) => (i >= 0 && i + 1 < n ? (((bytes[i] << 8) | bytes[i + 1]) >> shift) & maxValue : 0);
+        return (i) => (i >= 0 && i + 1 < n ? ((bytes[i] | (bytes[i + 1] << 8)) >> shift) & maxValue : 0);
+      }
+
+      function comp(base, stride, step, sx = 0, sy = 0) {
+        return { base, stride, step, sx, sy };
+      }
+
+      function formatLayout(settings) {
+        const s = settings;
+        const w = Math.max(1, s.width | 0);
+        const h = Math.max(1, s.height | 0);
+        const off = Math.max(0, s.offset | 0);
+        const cw = Math.ceil(w / 2);
+        const stride = (k, fallback) => (s[`stride${k}`] > 0 ? s[`stride${k}`] : fallback);
+        const kind = formatInfo(s.format).kind;
+
+        if (kind === "yuv" || kind === "gray") {
+          const info = yuvSampleInfo(s);
+          const bps = info.bytesPerSample;
+          const L = { kind, info, w, h };
+          switch (s.format) {
+            case "nv12":
+            case "nv21":
+            case "nv16":
+            case "nv61":
+            case "p010": {
+              const is420 = s.format === "nv12" || s.format === "nv21" || s.format === "p010";
+              const vu = s.format === "nv21" || s.format === "nv61";
+              const sY = stride(0, w * bps);
+              const sUV = stride(1, cw * 2 * bps);
+              const uvBase = off + sY * h;
+              const sy = is420 ? 1 : 0;
+              L.Y = comp(off, sY, bps);
+              L.U = comp(uvBase + (vu ? bps : 0), sUV, 2 * bps, 1, sy);
+              L.V = comp(uvBase + (vu ? 0 : bps), sUV, 2 * bps, 1, sy);
+              L.expectedBytes = uvBase + sUV * (is420 ? Math.ceil(h / 2) : h);
+              break;
+            }
+            case "yuyv":
+            case "uyvy": {
+              const row = stride(0, cw * 4 * bps);
+              const yuyv = s.format === "yuyv";
+              L.Y = comp(off + (yuyv ? 0 : bps), row, 2 * bps);
+              L.U = comp(off + (yuyv ? bps : 0), row, 4 * bps, 1, 0);
+              L.V = comp(off + (yuyv ? 3 * bps : 2 * bps), row, 4 * bps, 1, 0);
+              L.group = 4 * bps;
+              L.expectedBytes = off + row * h;
+              break;
+            }
+            case "i420":
+            case "yv12":
+            case "yuv422p":
+            case "yvu422p": {
+              const is420 = s.format === "i420" || s.format === "yv12";
+              const vu = s.format === "yv12" || s.format === "yvu422p";
+              const ch = is420 ? Math.ceil(h / 2) : h;
+              const sY = stride(0, w * bps);
+              const s1 = stride(1, cw * bps);
+              const s2 = stride(2, cw * bps);
+              const p1 = off + sY * h;
+              const p2 = p1 + s1 * ch;
+              const sy = is420 ? 1 : 0;
+              L.Y = comp(off, sY, bps);
+              L.U = vu ? comp(p2, s2, bps, 1, sy) : comp(p1, s1, bps, 1, sy);
+              L.V = vu ? comp(p1, s1, bps, 1, sy) : comp(p2, s2, bps, 1, sy);
+              L.expectedBytes = p2 + s2 * ch;
+              break;
+            }
+            default: {
+              // gray8 / gray16
+              const row = stride(0, w * bps);
+              L.Y = comp(off, row, bps);
+              L.expectedBytes = off + row * h;
+            }
+          }
+          if (L.U && s.swapUV) [L.U, L.V] = [L.V, L.U];
+          L.locate = (x, y) =>
+            L.group
+              ? { offset: off + y * L.Y.stride + (x >> 1) * L.group, length: L.group }
+              : { offset: L.Y.base + y * L.Y.stride + x * L.Y.step, length: bps };
+          return L;
+        }
+
+        if (kind === "rgb") {
+          const order = RGB_ORDER[s.format];
+          const bpp = order.length;
+          const row = stride(0, w * bpp);
+          const at = (c) => (order.indexOf(c) >= 0 ? comp(off + order.indexOf(c), row, bpp) : null);
+          return {
+            kind, w, h, order, bpp,
+            R: at("R"), G: at("G"), B: at("B"), A: at("A"),
+            expectedBytes: off + row * h,
+            locate: (x, y) => ({ offset: off + y * row + x * bpp, length: bpp })
+          };
+        }
+
+        // Bayer
+        const info = bayerSampleInfo(s);
+        const groupPx = s.format === "bayer10mipi" ? 4 : s.format === "bayer12mipi" ? 2 : 1;
+        const groupBytes = s.format === "bayer10mipi" ? 5 : s.format === "bayer12mipi" ? 3 : s.format === "bayer8" ? 1 : 2;
+        const row = stride(0, Math.ceil(w / groupPx) * groupBytes);
+        return {
+          kind, w, h, info, off, row, groupPx, groupBytes,
+          expectedBytes: off + row * h,
+          locate: (x, y) => ({ offset: off + y * row + Math.floor(x / groupPx) * groupBytes, length: groupBytes })
         };
       }
 
-      function decodePlanar420(bytes, s, vuOrder) {
-        const w = s.width;
-        const h = s.height;
-        const cw = Math.ceil(w / 2);
-        const ch = Math.ceil(h / 2);
-        const offset = s.offset;
-        const sample = yuvSampleInfo(s);
-        const bps = sample.bytesPerSample;
-        const strideY = s.stride0 > 0 ? s.stride0 : w * bps;
-        const strideU = s.stride1 > 0 ? s.stride1 : cw * bps;
-        const strideV = s.stride2 > 0 ? s.stride2 : cw * bps;
+      const RGB_ORDER = {
+        rgb24: "RGB",
+        bgr24: "BGR",
+        rgba32: "RGBA",
+        bgra32: "BGRA",
+        argb32: "ARGB",
+        abgr32: "ABGR"
+      };
 
-        const yBase = offset;
-        const uBase = yBase + strideY * h;
-        const vBase = uBase + strideU * ch;
-
-        const planeU = vuOrder ? vBase : uBase;
-        const planeV = vuOrder ? uBase : vBase;
-
-        const rgba = new Uint8ClampedArray(w * h * 4);
-        const expectedBytes = vBase + strideV * ch;
-
-        let out = 0;
-        for (let y = 0; y < h; y += 1) {
-          const cy = y >> 1;
-          const yRow = yBase + y * strideY;
-          const uRow = planeU + cy * strideU;
-          const vRow = planeV + cy * strideV;
-          for (let x = 0; x < w; x += 1) {
-            const cx = x >> 1;
-            const yRaw = readYuvSample(bytes, yRow + x * bps, sample, s);
-            let uRaw = readYuvSample(bytes, uRow + cx * bps, sample, s);
-            let vRaw = readYuvSample(bytes, vRow + cx * bps, sample, s);
-            if (s.swapUV) {
-              const t = uRaw;
-              uRaw = vRaw;
-              vRaw = t;
-            }
-            const yv = yuvSampleToByte(yRaw, sample);
-            const u = yuvSampleToByte(uRaw, sample);
-            const v = yuvSampleToByte(vRaw, sample);
-            let [r, g, b] = yuvToRgb(yv, u, v, s);
-            if (s.swapRB) {
-              const t = r;
-              r = b;
-              b = t;
-            }
-            rgba[out] = r;
-            rgba[out + 1] = g;
-            rgba[out + 2] = b;
-            rgba[out + 3] = 255;
-            out += 4;
+      // Bayer raw sample at (x, y), honoring MIPI CSI-2 packing. Out-of-range reads give 0.
+      function bayerReader(bytes, s, L) {
+        const { off, row } = L;
+        const n = bytes.length;
+        const at = (i) => (i < n ? bytes[i] : 0);
+        switch (s.format) {
+          case "bayer8":
+            return (x, y) => at(off + y * row + x);
+          case "bayer10mipi":
+            // CSI-2 RAW10: bytes 0..3 hold P0..P3 bits [9:2]; byte 4 holds the 2 LSBs, P0 in bits 1:0.
+            return (x, y) => {
+              const p = off + y * row + (x >> 2) * 5;
+              const k = x & 3;
+              return (at(p + k) << 2) | ((at(p + 4) >> (2 * k)) & 3);
+            };
+          case "bayer12mipi":
+            // CSI-2 RAW12: bytes 0..1 hold P0/P1 bits [11:4]; byte 2 = P1[3:0] << 4 | P0[3:0].
+            return (x, y) => {
+              const p = off + y * row + (x >> 1) * 3;
+              const k = x & 1;
+              return (at(p + k) << 4) | ((at(p + 2) >> (4 * k)) & 15);
+            };
+          default: {
+            const { shift, maxValue, big } = L.info;
+            return (x, y) => {
+              const p = off + y * row + x * 2;
+              const word = big ? (at(p) << 8) | at(p + 1) : at(p) | (at(p + 1) << 8);
+              return (word >> shift) & maxValue;
+            };
           }
         }
-
-        return {
-          rgba,
-          expectedBytes,
-          getRaw: (x, y) => {
-            const yv = readYuvSample(bytes, yBase + y * strideY + x * bps, sample, s);
-            const cx = x >> 1;
-            const cy = y >> 1;
-            let u = readYuvSample(bytes, planeU + cy * strideU + cx * bps, sample, s);
-            let v = readYuvSample(bytes, planeV + cy * strideV + cx * bps, sample, s);
-            if (s.swapUV) {
-              const t = u;
-              u = v;
-              v = t;
-            }
-            return { Y: yv, U: u, V: v };
-          }
-        };
       }
 
-      function decodePlanar422(bytes, s, vuOrder) {
-        const w = s.width;
-        const h = s.height;
-        const cw = Math.ceil(w / 2);
-        const offset = s.offset;
-        const sample = yuvSampleInfo(s);
-        const bps = sample.bytesPerSample;
-        const strideY = s.stride0 > 0 ? s.stride0 : w * bps;
-        const strideU = s.stride1 > 0 ? s.stride1 : cw * bps;
-        const strideV = s.stride2 > 0 ? s.stride2 : cw * bps;
-
-        const yBase = offset;
-        const uBase = yBase + strideY * h;
-        const vBase = uBase + strideU * h;
-        const planeU = vuOrder ? vBase : uBase;
-        const planeV = vuOrder ? uBase : vBase;
-
-        const rgba = new Uint8ClampedArray(w * h * 4);
-        const expectedBytes = vBase + strideV * h;
-
-        let out = 0;
-        for (let y = 0; y < h; y += 1) {
-          const yRow = yBase + y * strideY;
-          const uRow = planeU + y * strideU;
-          const vRow = planeV + y * strideV;
-          for (let x = 0; x < w; x += 1) {
-            const cx = x >> 1;
-            const yRaw = readYuvSample(bytes, yRow + x * bps, sample, s);
-            let uRaw = readYuvSample(bytes, uRow + cx * bps, sample, s);
-            let vRaw = readYuvSample(bytes, vRow + cx * bps, sample, s);
-            if (s.swapUV) {
-              const t = uRaw;
-              uRaw = vRaw;
-              vRaw = t;
+      // Unpacks the whole Bayer frame into one Uint16Array (tight loops, no closures).
+      function bayerPlane(src, s, L) {
+        const { w, h, off, row } = L;
+        const raw = new Uint16Array(w * h);
+        let o = 0;
+        if (s.format === "bayer8") {
+          for (let y = 0; y < h; y += 1) {
+            raw.set(src.subarray(off + y * row, off + y * row + w), o);
+            o += w;
+          }
+        } else if (s.format === "bayer10mipi") {
+          for (let y = 0; y < h; y += 1) {
+            const r = off + y * row;
+            for (let x = 0; x < w; x += 1) {
+              const p = r + (x >> 2) * 5;
+              const k = x & 3;
+              raw[o++] = (src[p + k] << 2) | ((src[p + 4] >> (2 * k)) & 3);
             }
-            const yv = yuvSampleToByte(yRaw, sample);
-            const u = yuvSampleToByte(uRaw, sample);
-            const v = yuvSampleToByte(vRaw, sample);
-            let [r, g, b] = yuvToRgb(yv, u, v, s);
-            if (s.swapRB) {
-              const t = r;
-              r = b;
-              b = t;
+          }
+        } else if (s.format === "bayer12mipi") {
+          for (let y = 0; y < h; y += 1) {
+            const r = off + y * row;
+            for (let x = 0; x < w; x += 1) {
+              const p = r + (x >> 1) * 3;
+              const k = x & 1;
+              raw[o++] = (src[p + k] << 4) | ((src[p + 2] >> (4 * k)) & 15);
             }
-            rgba[out] = r;
-            rgba[out + 1] = g;
-            rgba[out + 2] = b;
-            rgba[out + 3] = 255;
-            out += 4;
+          }
+        } else {
+          const { shift, maxValue, big } = L.info;
+          const hi = big ? 0 : 1;
+          const lo = big ? 1 : 0;
+          for (let y = 0; y < h; y += 1) {
+            let p = off + y * row;
+            for (let x = 0; x < w; x += 1, p += 2) raw[o++] = (((src[p + hi] << 8) | src[p + lo]) >> shift) & maxValue;
           }
         }
-
-        return {
-          rgba,
-          expectedBytes,
-          getRaw: (x, y) => {
-            const yv = readYuvSample(bytes, yBase + y * strideY + x * bps, sample, s);
-            const cx = x >> 1;
-            let u = readYuvSample(bytes, planeU + y * strideU + cx * bps, sample, s);
-            let v = readYuvSample(bytes, planeV + y * strideV + cx * bps, sample, s);
-            if (s.swapUV) {
-              const t = u;
-              u = v;
-              v = t;
-            }
-            return { Y: yv, U: u, V: v };
-          }
-        };
+        return raw;
       }
 
       function bayerColor(pattern, x, y) {
         return pattern[((y & 1) << 1) | (x & 1)];
       }
 
-      function decodeBayerFromReader(s, rawReader, rawMax, expectedBytes, rawName) {
-        const w = s.width;
-        const h = s.height;
-        const pattern = s.bayerPattern || "RGGB";
-        const rgba = new Uint8ClampedArray(w * h * 4);
+      function transferCurve(x, colorSpace) {
+        if (colorSpace === "bt709" || colorSpace === "bt2020") return x < 0.018 ? 4.5 * x : 1.099 * Math.pow(x, 0.45) - 0.099;
+        return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+      }
 
-        function getRawSafe(x, y) {
-          const cx = x < 0 ? 0 : x >= w ? w - 1 : x;
-          const cy = y < 0 ? 0 : y >= h ? h - 1 : y;
-          return rawReader(cx, cy);
+      // Maps codes 0..maxValue to display bytes; applies the display transfer when `linear`.
+      function codeLut(maxValue, colorSpace, linear) {
+        const lut = new Uint8Array(maxValue + 1);
+        for (let v = 0; v <= maxValue; v += 1) {
+          const x = v / maxValue;
+          lut[v] = Math.round(255 * (linear ? Math.min(1, Math.max(0, transferCurve(x, colorSpace))) : x));
         }
+        return lut;
+      }
 
-        function avgNeighborColor(x, y, target) {
-          let sum = 0;
-          let count = 0;
-          for (let dy = -1; dy <= 1; dy += 1) {
-            for (let dx = -1; dx <= 1; dx += 1) {
-              const nx = x + dx;
-              const ny = y + dy;
-              const cx = nx < 0 ? 0 : nx >= w ? w - 1 : nx;
-              const cy = ny < 0 ? 0 : ny >= h ? h - 1 : ny;
-              if (bayerColor(pattern, cx, cy) === target) {
-                sum += rawReader(cx, cy);
-                count += 1;
-              }
+      // Source bytes long enough for every read the layout makes (zero padded), so the
+      // loops can index without bounds checks. Short files decode with black at the end.
+      function paddedSource(bytes, L, comps, bps) {
+        let need = L.expectedBytes;
+        for (const c of comps) {
+          if (!c) continue;
+          const last = c.base + ((L.h - 1) >> c.sy) * c.stride + ((L.w - 1) >> c.sx) * c.step + bps;
+          if (last > need) need = last;
+        }
+        if (bytes.length >= need) return bytes;
+        const out = new Uint8Array(need);
+        out.set(bytes.subarray(0, Math.min(bytes.length, need)));
+        return out;
+      }
+
+      function outputSize(L, step) {
+        return [Math.ceil(L.w / step), Math.ceil(L.h / step)];
+      }
+
+      function decodeYuv(bytes, s, L, step) {
+        const info = L.info;
+        const bps = info.bytesPerSample;
+        const max = info.maxValue;
+        const src = paddedSource(bytes, L, [L.Y, L.U, L.V], bps);
+        const shift = info.shift;
+        const rd = bps === 1
+          ? (i) => src[i]
+          : info.big
+            ? (i) => (((src[i] << 8) | src[i + 1]) >> shift) & max
+            : (i) => ((src[i] | (src[i + 1] << 8)) >> shift) & max;
+        const [ow, oh] = outputSize(L, step);
+        const rgba = new Uint8ClampedArray(ow * oh * 4);
+        const Y = L.Y;
+        const gamma = s.treatLinear && L.kind === "yuv" ? codeLut(255, s.colorSpace, true) : null;
+
+        if (L.kind === "gray") {
+          const lut = codeLut(max, s.colorSpace, false);
+          let o = 0;
+          for (let oy = 0; oy < oh; oy += 1) {
+            const rowY = Y.base + oy * step * Y.stride;
+            for (let ox = 0; ox < ow; ox += 1) {
+              const v = lut[rd(rowY + ox * step * Y.step)];
+              rgba[o] = v;
+              rgba[o + 1] = v;
+              rgba[o + 2] = v;
+              rgba[o + 3] = 255;
+              o += 4;
             }
           }
-          if (count === 0) return getRawSafe(x, y);
-          return sum / count;
+          return { rgba, width: ow, height: oh };
         }
 
-        let out = 0;
-        for (let y = 0; y < h; y += 1) {
-          for (let x = 0; x < w; x += 1) {
-            const c = bayerColor(pattern, x, y);
-            const v = rawReader(x, y);
-            let rr;
-            let gg;
-            let bb;
+        // Code -> normalized tables: luma in 0..255, chroma contributions per channel.
+        const [kr, kb] = YUV_MATRIX[s.colorSpace] || YUV_MATRIX.srgb;
+        const kg = 1 - kr - kb;
+        const scale = 2 ** (info.bitDepth - 8);
+        const limited = s.yuvRange !== "full";
+        const n = max + 1;
+        const yT = new Float32Array(n);
+        const rV = new Float32Array(n);
+        const gU = new Float32Array(n);
+        const gV = new Float32Array(n);
+        const bU = new Float32Array(n);
+        for (let v = 0; v < n; v += 1) {
+          const yy = limited ? ((v - 16 * scale) * 255) / (219 * scale) : (v * 255) / max;
+          const c = limited ? ((v - 128 * scale) * 255) / (224 * scale) : (v * 255) / max - 128;
+          yT[v] = yy + 0.5; // +0.5 so the truncation below rounds
+          rV[v] = 2 * (1 - kr) * c;
+          gU[v] = (-2 * kb * (1 - kb) * c) / kg;
+          gV[v] = (-2 * kr * (1 - kr) * c) / kg;
+          bU[v] = 2 * (1 - kb) * c;
+        }
 
-            if (!s.demosaic) {
-              rr = v;
-              gg = v;
-              bb = v;
+        const U = L.U;
+        const V = L.V;
+        const ri = s.swapRB ? 2 : 0;
+        const bi = s.swapRB ? 0 : 2;
+        let o = 0;
+        for (let oy = 0; oy < oh; oy += 1) {
+          const y = oy * step;
+          const rowY = Y.base + y * Y.stride;
+          const rowU = U.base + (y >> U.sy) * U.stride;
+          const rowV = V.base + (y >> V.sy) * V.stride;
+          for (let ox = 0; ox < ow; ox += 1) {
+            const x = ox * step;
+            const yy = yT[rd(rowY + x * Y.step)];
+            const u = rd(rowU + (x >> U.sx) * U.step);
+            const v = rd(rowV + (x >> V.sx) * V.step);
+            let r = yy + rV[v];
+            let g = yy + gU[u] + gV[v];
+            let b = yy + bU[u];
+            r = r <= 0 ? 0 : r >= 255 ? 255 : r | 0;
+            g = g <= 0 ? 0 : g >= 255 ? 255 : g | 0;
+            b = b <= 0 ? 0 : b >= 255 ? 255 : b | 0;
+            if (gamma) {
+              r = gamma[r];
+              g = gamma[g];
+              b = gamma[b];
+            }
+            rgba[o + ri] = r;
+            rgba[o + 1] = g;
+            rgba[o + bi] = b;
+            rgba[o + 3] = 255;
+            o += 4;
+          }
+        }
+        return { rgba, width: ow, height: oh };
+      }
+
+      function decodeRgb(bytes, s, L, step) {
+        const src = paddedSource(bytes, L, [L.R, L.G, L.B, L.A], 1);
+        const [ow, oh] = outputSize(L, step);
+        const rgba = new Uint8ClampedArray(ow * oh * 4);
+        // The 4th byte is padding (BGRX/XRGB dumps often hold 0 there) unless "Use alpha" is on.
+        const A = s.useAlpha ? L.A : null;
+        const R = s.swapRB ? L.B : L.R;
+        const B = s.swapRB ? L.R : L.B;
+        const G = L.G;
+        const row = G.stride;
+        const bpp = L.bpp;
+        let o = 0;
+        for (let oy = 0; oy < oh; oy += 1) {
+          const rowOff = oy * step * row;
+          for (let ox = 0; ox < ow; ox += 1) {
+            const p = rowOff + ox * step * bpp;
+            rgba[o] = src[R.base + p];
+            rgba[o + 1] = src[G.base + p];
+            rgba[o + 2] = src[B.base + p];
+            rgba[o + 3] = A ? src[A.base + p] : 255;
+            o += 4;
+          }
+        }
+        return { rgba, width: ow, height: oh };
+      }
+
+      // Bilinear demosaic. Per CFA position and output channel, the source is the pixel
+      // itself, its left/right pair, its up/down pair, its 4 cross neighbours or its 4
+      // diagonals. Interior pixels use direct indexing; the 1 px border averages the
+      // in-bounds neighbours of the wanted colour.
+      function demosaic(raw, w, h, pattern, lut, swapRB, rgba) {
+        const SELF = 0;
+        const CROSS = 1;
+        const HORIZ = 2;
+        const VERT = 3;
+        const DIAG = 4;
+        const modes = [];
+        for (let p = 0; p < 4; p += 1) {
+          modes.push(
+            ["R", "G", "B"].map((t) => {
+              if (pattern[p] === t) return SELF;
+              const hz = pattern[p ^ 1] === t;
+              const vt = pattern[p ^ 2] === t;
+              if (hz && vt) return CROSS;
+              if (hz) return HORIZ;
+              if (vt) return VERT;
+              if (pattern[p ^ 3] === t) return DIAG;
+              return SELF;
+            })
+          );
+        }
+        const ri = swapRB ? 2 : 0;
+        const bi = swapRB ? 0 : 2;
+        const sample = (mode, i) => {
+          switch (mode) {
+            case SELF:
+              return raw[i];
+            case CROSS:
+              return (raw[i - 1] + raw[i + 1] + raw[i - w] + raw[i + w] + 2) >> 2;
+            case HORIZ:
+              return (raw[i - 1] + raw[i + 1] + 1) >> 1;
+            case VERT:
+              return (raw[i - w] + raw[i + w] + 1) >> 1;
+            default:
+              return (raw[i - w - 1] + raw[i - w + 1] + raw[i + w - 1] + raw[i + w + 1] + 2) >> 2;
+          }
+        };
+        for (let y = 1; y < h - 1; y += 1) {
+          const m0 = modes[(y & 1) << 1];
+          const m1 = modes[((y & 1) << 1) | 1];
+          let i = y * w + 1;
+          let o = i * 4;
+          for (let x = 1; x < w - 1; x += 1, i += 1, o += 4) {
+            const m = x & 1 ? m1 : m0;
+            rgba[o + ri] = lut[sample(m[0], i)];
+            rgba[o + 1] = lut[sample(m[1], i)];
+            rgba[o + bi] = lut[sample(m[2], i)];
+            rgba[o + 3] = 255;
+          }
+        }
+        const edge = (x, y) => {
+          const out = (y * w + x) * 4;
+          const own = pattern[((y & 1) << 1) | (x & 1)];
+          ["R", "G", "B"].forEach((t, c) => {
+            let v;
+            if (own === t) {
+              v = raw[y * w + x];
             } else {
-              if (c === "R") {
-                rr = v;
-                gg = avgNeighborColor(x, y, "G");
-                bb = avgNeighborColor(x, y, "B");
-              } else if (c === "B") {
-                rr = avgNeighborColor(x, y, "R");
-                gg = avgNeighborColor(x, y, "G");
-                bb = v;
-              } else {
-                rr = avgNeighborColor(x, y, "R");
-                gg = v;
-                bb = avgNeighborColor(x, y, "B");
+              let sum = 0;
+              let cnt = 0;
+              for (let dy = -1; dy <= 1; dy += 1) {
+                for (let dx = -1; dx <= 1; dx += 1) {
+                  const nx = x + dx;
+                  const ny = y + dy;
+                  if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                  if (pattern[((ny & 1) << 1) | (nx & 1)] !== t) continue;
+                  sum += raw[ny * w + nx];
+                  cnt += 1;
+                }
               }
+              v = cnt ? Math.round(sum / cnt) : raw[y * w + x];
             }
+            rgba[out + (c === 0 ? ri : c === 2 ? bi : 1)] = lut[v];
+          });
+          rgba[out + 3] = 255;
+        };
+        for (let x = 0; x < w; x += 1) {
+          edge(x, 0);
+          if (h > 1) edge(x, h - 1);
+        }
+        for (let y = 1; y < h - 1; y += 1) {
+          edge(0, y);
+          if (w > 1) edge(w - 1, y);
+        }
+      }
 
-            let r = clampByte((rr * 255) / rawMax);
-            let g = clampByte((gg * 255) / rawMax);
-            let b = clampByte((bb * 255) / rawMax);
-            [r, g, b] = applyLinearDisplay(r, g, b, s);
-            if (s.swapRB) {
-              const t = r;
-              r = b;
-              b = t;
+      function decodeBayer(bytes, s, L, step) {
+        const { w, h } = L;
+        const pattern = s.bayerPattern || "RGGB";
+        const lut = codeLut(L.info.maxValue, s.colorSpace, s.treatLinear);
+        const ri = s.swapRB ? 2 : 0;
+        const bi = s.swapRB ? 0 : 2;
+
+        if (step > 1) {
+          // Preview: one output pixel per sampled 2x2 CFA quad, no full unpack.
+          const read = bayerReader(bytes, s, L);
+          const [ow, oh] = outputSize(L, step);
+          const rgba = new Uint8ClampedArray(ow * oh * 4);
+          let o = 0;
+          for (let oy = 0; oy < oh; oy += 1) {
+            const y = Math.min(oy * step, h - 1);
+            const y0 = Math.max(0, Math.min(y & ~1, h - 2));
+            for (let ox = 0; ox < ow; ox += 1) {
+              const x = Math.min(ox * step, w - 1);
+              if (!s.demosaic) {
+                const v = lut[read(x, y)];
+                rgba[o] = v;
+                rgba[o + 1] = v;
+                rgba[o + 2] = v;
+              } else {
+                const x0 = Math.max(0, Math.min(x & ~1, w - 2));
+                const sum = { R: 0, G: 0, B: 0 };
+                const cnt = { R: 0, G: 0, B: 0 };
+                for (let k = 0; k < 4; k += 1) {
+                  const xx = x0 + (k & 1);
+                  const yy = y0 + (k >> 1);
+                  const c = bayerColor(pattern, xx, yy);
+                  if (!(c in sum)) continue;
+                  sum[c] += read(xx, yy);
+                  cnt[c] += 1;
+                }
+                rgba[o + ri] = lut[cnt.R ? Math.round(sum.R / cnt.R) : 0];
+                rgba[o + 1] = lut[cnt.G ? Math.round(sum.G / cnt.G) : 0];
+                rgba[o + bi] = lut[cnt.B ? Math.round(sum.B / cnt.B) : 0];
+              }
+              rgba[o + 3] = 255;
+              o += 4;
             }
-
-            rgba[out] = r;
-            rgba[out + 1] = g;
-            rgba[out + 2] = b;
-            rgba[out + 3] = 255;
-            out += 4;
           }
+          return { rgba, width: ow, height: oh };
         }
 
-        return {
-          rgba,
-          expectedBytes,
-          getRaw: (x, y) => {
-            const value = getRawSafe(x, y);
-            return {
-              [rawName]: value,
-              CFA: bayerColor(pattern, x, y)
-            };
+        const need = Math.max(L.expectedBytes, L.off + (h - 1) * L.row + Math.ceil(w / L.groupPx) * L.groupBytes);
+        let src = bytes;
+        if (bytes.length < need) {
+          src = new Uint8Array(need);
+          src.set(bytes);
+        }
+        const raw = bayerPlane(src, s, L);
+        const rgba = new Uint8ClampedArray(w * h * 4);
+        if (s.demosaic) {
+          demosaic(raw, w, h, pattern, lut, s.swapRB, rgba);
+        } else {
+          for (let i = 0, o = 0; i < raw.length; i += 1, o += 4) {
+            const v = lut[raw[i]];
+            rgba[o] = v;
+            rgba[o + 1] = v;
+            rgba[o + 2] = v;
+            rgba[o + 3] = 255;
           }
+        }
+        return { rgba, width: w, height: h, raw };
+      }
+
+      function rawGetter(bytes, s, L, decoded) {
+        if (L.kind === "bayer") {
+          const name = `RAW${L.info.bitDepth}`;
+          const pattern = s.bayerPattern || "RGGB";
+          const read = decoded.raw ? (x, y) => decoded.raw[y * L.w + x] : bayerReader(bytes, s, L);
+          return (x, y) => ({ [name]: read(x, y), CFA: bayerColor(pattern, x, y) });
+        }
+        if (L.kind === "rgb") {
+          return (x, y) => {
+            const p = L.G.base - L.order.indexOf("G") + y * L.G.stride + x * L.bpp;
+            const raw = {};
+            for (let i = 0; i < L.bpp; i += 1) raw[L.order[i]] = byteAt(bytes, p + i);
+            return raw;
+          };
+        }
+        const rd = sampleReader(bytes, L.info);
+        const at = (c, x, y) => rd(c.base + (y >> c.sy) * c.stride + (x >> c.sx) * c.step);
+        if (L.kind === "gray") return (x, y) => ({ Y: at(L.Y, x, y) });
+        return (x, y) => ({ Y: at(L.Y, x, y), U: at(L.U, x, y), V: at(L.V, x, y) });
+      }
+
+      // opts.maxSize: decode a subsampled preview whose larger side is at most maxSize px.
+      function decodeFrame(bytes, settings, opts = {}) {
+        const s = { ...settings };
+        const L = formatLayout(s);
+        const step = opts.maxSize ? Math.max(1, Math.ceil(Math.max(L.w, L.h) / opts.maxSize)) : 1;
+        let decoded;
+        if (L.kind === "rgb") decoded = decodeRgb(bytes, s, L, step);
+        else if (L.kind === "bayer") decoded = decodeBayer(bytes, s, L, step);
+        else decoded = decodeYuv(bytes, s, L, step);
+
+        const { width, height } = decoded;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").putImageData(new ImageData(decoded.rgba, width, height), 0, 0);
+        return {
+          rgba: decoded.rgba,
+          width,
+          height,
+          canvas,
+          expectedBytes: L.expectedBytes,
+          getRaw: step === 1 ? rawGetter(bytes, s, L, decoded) : null
         };
       }
 
-      function decodeBayer8(bytes, s) {
-        const w = s.width;
-        const h = s.height;
-        const offset = s.offset;
-        const stride = s.stride0 > 0 ? s.stride0 : w;
-        const expectedBytes = offset + stride * h;
-
-        function readRaw(x, y) {
-          return byteAt(bytes, offset + y * stride + x);
-        }
-
-        return decodeBayerFromReader(s, readRaw, 255, expectedBytes, "RAW8");
-      }
-
-      function decodeBayer16(bytes, s) {
-        const w = s.width;
-        const h = s.height;
-        const offset = s.offset;
-        const stride = s.stride0 > 0 ? s.stride0 : w * 2;
-        const bitDepth = Math.max(8, Math.min(16, s.bayerBitDepth | 0));
-        const mask = bitDepth >= 16 ? 0xffff : ((1 << bitDepth) - 1);
-        const expectedBytes = offset + stride * h;
-
-        function readRaw(x, y) {
-          const p = offset + y * stride + x * 2;
-          const lo = byteAt(bytes, p);
-          const hi = byteAt(bytes, p + 1);
-          const word = s.byteOrder === "big" ? ((lo << 8) | hi) : (lo | (hi << 8));
-          return word & mask;
-        }
-
-        return decodeBayerFromReader(s, readRaw, mask || 65535, expectedBytes, `RAW${bitDepth}`);
-      }
-
-      function decodeBayer10Mipi(bytes, s) {
-        const w = s.width;
-        const h = s.height;
-        const offset = s.offset;
-        const stride = s.stride0 > 0 ? s.stride0 : Math.ceil(w / 4) * 5;
-        const expectedBytes = offset + stride * h;
-
-        function readRaw(x, y) {
-          const group = x >> 2;
-          const p = offset + y * stride + group * 5;
-          const b0 = byteAt(bytes, p);
-          const b1 = byteAt(bytes, p + 1);
-          const b2 = byteAt(bytes, p + 2);
-          const b3 = byteAt(bytes, p + 3);
-          const b4 = byteAt(bytes, p + 4);
-          const idx = x & 3;
-          if (s.byteOrder === "big") {
-            if (idx === 0) return (b0 << 2) | ((b4 >> 6) & 0x03);
-            if (idx === 1) return (b1 << 2) | ((b4 >> 4) & 0x03);
-            if (idx === 2) return (b2 << 2) | ((b4 >> 2) & 0x03);
-            return (b3 << 2) | (b4 & 0x03);
-          }
-          if (idx === 0) return b0 | ((b4 & 0x03) << 8);
-          if (idx === 1) return b1 | ((b4 & 0x0c) << 6);
-          if (idx === 2) return b2 | ((b4 & 0x30) << 4);
-          return b3 | ((b4 & 0xc0) << 2);
-        }
-
-        return decodeBayerFromReader(s, readRaw, 1023, expectedBytes, "RAW10");
-      }
-
-      function decodeBayer12Mipi(bytes, s) {
-        const w = s.width;
-        const h = s.height;
-        const offset = s.offset;
-        const stride = s.stride0 > 0 ? s.stride0 : Math.ceil(w / 2) * 3;
-        const expectedBytes = offset + stride * h;
-
-        function readRaw(x, y) {
-          const pair = x >> 1;
-          const p = offset + y * stride + pair * 3;
-          const b0 = byteAt(bytes, p);
-          const b1 = byteAt(bytes, p + 1);
-          const b2 = byteAt(bytes, p + 2);
-          if (s.byteOrder === "big") {
-            if ((x & 1) === 0) {
-              return (b0 << 4) | ((b2 >> 4) & 0x0f);
-            }
-            return (b1 << 4) | (b2 & 0x0f);
-          }
-          if ((x & 1) === 0) {
-            return b0 | ((b2 & 0x0f) << 8);
-          }
-          return b1 | ((b2 & 0xf0) << 4);
-        }
-
-        return decodeBayerFromReader(s, readRaw, 4095, expectedBytes, "RAW12");
-      }
-
       function estimateBytes(settings) {
-        const s = settings;
-        const w = Math.max(1, s.width | 0);
-        const h = Math.max(1, s.height | 0);
-        const offset = Math.max(0, s.offset | 0);
-        const yuvBytes = yuvSampleInfo(s).bytesPerSample;
-
-        switch (s.format) {
-          case "nv12":
-          case "nv21": {
-            const y = (s.stride0 > 0 ? s.stride0 : w * yuvBytes) * h;
-            const uv = (s.stride1 > 0 ? s.stride1 : w * yuvBytes) * Math.ceil(h / 2);
-            return offset + y + uv;
-          }
-          case "nv16":
-          case "nv61": {
-            const y = (s.stride0 > 0 ? s.stride0 : w * yuvBytes) * h;
-            const uv = (s.stride1 > 0 ? s.stride1 : w * yuvBytes) * h;
-            return offset + y + uv;
-          }
-          case "yuyv":
-          case "uyvy":
-            return offset + (s.stride0 > 0 ? s.stride0 : w * 2 * yuvBytes) * h;
-          case "i420":
-          case "yv12": {
-            const cw = Math.ceil(w / 2);
-            const ch = Math.ceil(h / 2);
-            const y = (s.stride0 > 0 ? s.stride0 : w * yuvBytes) * h;
-            const u = (s.stride1 > 0 ? s.stride1 : cw * yuvBytes) * ch;
-            const v = (s.stride2 > 0 ? s.stride2 : cw * yuvBytes) * ch;
-            return offset + y + u + v;
-          }
-          case "yuv422p":
-          case "yvu422p": {
-            const cw = Math.ceil(w / 2);
-            const y = (s.stride0 > 0 ? s.stride0 : w * yuvBytes) * h;
-            const u = (s.stride1 > 0 ? s.stride1 : cw * yuvBytes) * h;
-            const v = (s.stride2 > 0 ? s.stride2 : cw * yuvBytes) * h;
-            return offset + y + u + v;
-          }
-          case "gray8":
-            return offset + (s.stride0 > 0 ? s.stride0 : w) * h;
-          case "rgb24":
-          case "bgr24":
-            return offset + (s.stride0 > 0 ? s.stride0 : w * 3) * h;
-          case "rgba32":
-          case "bgra32":
-          case "argb32":
-          case "abgr32":
-            return offset + (s.stride0 > 0 ? s.stride0 : w * 4) * h;
-          case "bayer8":
-            return offset + (s.stride0 > 0 ? s.stride0 : w) * h;
-          case "bayer16":
-            return offset + (s.stride0 > 0 ? s.stride0 : w * 2) * h;
-          case "bayer10mipi":
-            return offset + (s.stride0 > 0 ? s.stride0 : Math.ceil(w / 4) * 5) * h;
-          case "bayer12mipi":
-            return offset + (s.stride0 > 0 ? s.stride0 : Math.ceil(w / 2) * 3) * h;
-          default:
-            return offset;
-        }
+        return formatLayout(settings).expectedBytes;
       }
 
       function computeHistogram(rgba) {
@@ -3463,7 +3397,7 @@
           r[rv] += 1;
           g[gv] += 1;
           b[bv] += 1;
-          const lv = clampByte(0.299 * rv + 0.587 * gv + 0.114 * bv);
+          const lv = (77 * rv + 150 * gv + 29 * bv + 128) >> 8;
           l[lv] += 1;
         }
 
@@ -3479,21 +3413,27 @@
 
       function settingsLabel(s) {
         const core = `${s.format} ${s.width}x${s.height}`;
-        if (formatInfo(s.format).kind === "yuv") {
-          const depth = Math.max(8, Math.min(16, s.yuvBitDepth | 0));
-          return depth > 8 ? `${core} ${depth}-bit ${s.byteOrder === "big" ? "BE" : "LE"}` : core;
+        const kind = formatInfo(s.format).kind;
+        if (kind === "yuv" || kind === "gray") {
+          const info = yuvSampleInfo(s);
+          return info.bytesPerSample > 1 && s.format !== "p010"
+            ? `${core} ${info.bitDepth}-bit ${s.byteOrder === "big" ? "BE" : "LE"}${s.msbAligned ? " MSB" : ""}`
+            : core;
         }
-        if (!s.format.startsWith("bayer")) return core;
+        if (kind !== "bayer") return core;
         const extra = [];
-        if (s.format === "bayer16") extra.push(`${s.bayerBitDepth}-bit`);
-        if (s.format.includes("mipi") || s.format === "bayer16") {
-          extra.push(s.byteOrder === "big" ? "BE" : "LE");
+        if (s.format === "bayer16") {
+          extra.push(`${s.bayerBitDepth}-bit`, s.byteOrder === "big" ? "BE" : "LE");
+          if (s.msbAligned) extra.push("MSB");
         }
         return `${core} ${s.bayerPattern} ${extra.join(" ")}`.trim();
       }
 
       function candidateKey(s) {
-        return `${s.format}|${s.width}|${s.height}|${s.bayerPattern}|${s.byteOrder}|${s.yuvBitDepth}|${s.bayerBitDepth}`;
+        const kind = formatInfo(s.format).kind;
+        const endian = (kind === "bayer" && s.format === "bayer16") || ((kind === "yuv" || kind === "gray") && yuvSampleInfo(s).bytesPerSample > 1) ? s.byteOrder : "";
+        const depth = kind === "bayer" ? s.bayerBitDepth : kind === "rgb" ? 8 : yuvSampleInfo(s).bitDepth;
+        return `${s.format}|${s.width}|${s.height}|${kind === "bayer" ? s.bayerPattern : ""}|${endian}|${depth}`;
       }
 
       function parseGuessWidths(text) {
@@ -3567,41 +3507,52 @@
       }
 
       function buildGuessCandidates(slot, opts) {
-        const base = slot.settings;
+        const base = { ...slot.settings, offset: 0, stride0: 0, stride1: 0, stride2: 0 };
+        const fileSize = slot.bytes.length;
         const dims = buildGuessDimensions(base, opts);
-        const yuvFormats = ["nv12", "nv21", "nv16", "uyvy", "yuyv", "i420"];
+        const baseAspect = parseGuessAspect(opts.aspect, base);
+        const yuvFormats = ["nv12", "nv21", "nv16", "uyvy", "yuyv", "i420", "gray8"];
         const yuvDepths = [...new Set([base.yuvBitDepth, 8, 10, 12])].filter((x) => x >= 8 && x <= 16);
-        const rgbFormats = ["rgb24", "rgba32"];
+        const rgbFormats = ["rgb24", "bgr24", "rgba32", "bgra32"];
         const bayerPatterns = ["RGGB", "BGGR", "GRBG", "GBRG"];
         const bayerEndians = opts.bayerBothEndians ? ["little", "big"] : [base.byteOrder];
         const bayerDepths = [...new Set([base.bayerBitDepth, 10, 12])].filter((x) => x >= 8 && x <= 16);
-        const candidates = [{ ...base }];
         const wantsAny = opts.testYuv || opts.testRgb || opts.testBayer;
         const enableYuv = wantsAny ? opts.testYuv : true;
         const enableRgb = wantsAny ? opts.testRgb : true;
         const enableBayer = wantsAny ? opts.testBayer : true;
 
-        for (const [w, h] of dims) {
-          if (enableYuv) {
-            for (const fmt of yuvFormats) {
-              for (const depth of yuvDepths) {
-                candidates.push({ ...base, width: w, height: h, format: fmt, yuvBitDepth: depth });
-              }
+        // Format variants independent of size.
+        const variants = [];
+        if (enableYuv) {
+          for (const fmt of yuvFormats) {
+            for (const depth of fmt === "gray8" ? [8] : yuvDepths) variants.push({ format: fmt, yuvBitDepth: depth });
+          }
+          variants.push({ format: "p010", yuvBitDepth: 10 });
+        }
+        if (enableRgb) for (const fmt of rgbFormats) variants.push({ format: fmt });
+        if (enableBayer) {
+          for (const patt of bayerPatterns) {
+            variants.push({ format: "bayer8", bayerPattern: patt, bayerBitDepth: 8 });
+            variants.push({ format: "bayer10mipi", bayerPattern: patt, bayerBitDepth: 10 });
+            variants.push({ format: "bayer12mipi", bayerPattern: patt, bayerBitDepth: 12 });
+            for (const endian of bayerEndians) {
+              for (const depth of bayerDepths) variants.push({ format: "bayer16", bayerPattern: patt, bayerBitDepth: depth, byteOrder: endian });
             }
           }
-          if (enableRgb) {
-            for (const fmt of rgbFormats) {
-              candidates.push({ ...base, width: w, height: h, format: fmt });
-            }
-          }
-          if (enableBayer) {
-            for (const patt of bayerPatterns) {
-              for (const endian of bayerEndians) {
-                candidates.push({ ...base, width: w, height: h, format: "bayer10mipi", bayerPattern: patt, byteOrder: endian, bayerBitDepth: 10 });
-                candidates.push({ ...base, width: w, height: h, format: "bayer12mipi", bayerPattern: patt, byteOrder: endian, bayerBitDepth: 12 });
-                for (const depth of bayerDepths) {
-                  candidates.push({ ...base, width: w, height: h, format: "bayer16", bayerPattern: patt, bayerBitDepth: depth, byteOrder: endian });
-                }
+        }
+
+        const candidates = [{ ...slot.settings }];
+        for (const v of variants) {
+          for (const [w, h] of dims) {
+            candidates.push({ ...base, ...v, width: w, height: h });
+            // Height that makes this width and format fill the file exactly, if any.
+            const per2 = estimateBytes({ ...base, ...v, width: w, height: 2 });
+            if (per2 > 0) {
+              const hh = Math.round((2 * fileSize) / per2);
+              if (hh >= 16 && hh <= 16384 && hh !== h) {
+                const c = { ...base, ...v, width: w, height: hh };
+                if (estimateBytes(c) === fileSize) candidates.push(c);
               }
             }
           }
@@ -3615,8 +3566,14 @@
           seen.add(k);
           const expected = estimateBytes(c);
           if (expected <= 0) continue;
-          const ratio = slot.bytes.length / expected;
-          const score = Math.abs(Math.log2(Math.max(1e-9, ratio)));
+          const ratio = fileSize / expected;
+          // Exact size matches first, then by how far the size is off; files that are
+          // whole multiples (several frames) count as close.
+          const frames = Math.round(ratio);
+          const multiple = frames >= 2 && frames * expected === fileSize;
+          // Among equal fits, prefer the aspect ratio of the current settings.
+          const aspect = 0.05 * Math.min(1, Math.abs(Math.log2(c.width / c.height / baseAspect)));
+          const score = (expected === fileSize ? 0 : multiple ? 0.5 : 1 + Math.abs(Math.log2(Math.max(1e-9, ratio)))) + aspect;
           ranked.push({ c, score });
         }
 
@@ -3739,7 +3696,7 @@
       }
 
       function decodeKeyOf(slot) {
-        return `${settingsKey(slot.settings)}|${slot.bytes ? slot.bytes.length : 0}`;
+        return `${settingsKey(slot.settings)}|${slot.bytes ? slot.bytes.length : 0}|${slot.loadSeq}`;
       }
 
       function ensureSlotAt(index) {
@@ -3768,12 +3725,10 @@
       function shortFormat(s) {
         const info = formatInfo(s.format);
         if (info.kind === "bayer") {
-          const depth =
-            s.format === "bayer8" ? 8 : s.format === "bayer10mipi" ? 10 : s.format === "bayer12mipi" ? 12 : s.bayerBitDepth;
-          return `${s.bayerPattern}${depth}`;
+          return `${s.bayerPattern}${bayerSampleInfo(s).bitDepth}`;
         }
         const name = info.label.split(" ")[0];
-        if (info.kind === "yuv" && s.yuvBitDepth > 8) return `${name} ${s.yuvBitDepth}b`;
+        if ((info.kind === "yuv" || s.format === "gray16") && s.format !== "p010" && s.yuvBitDepth > 8) return `${name} ${s.yuvBitDepth}b`;
         return name;
       }
 
@@ -4062,6 +4017,7 @@
         switch (format) {
           case "nv12":
           case "nv16":
+          case "p010":
             return ["Y", "UV"];
           case "nv21":
           case "nv61":
@@ -4121,6 +4077,9 @@
       function adjustForFormat(s) {
         if (s.format === "bayer10mipi") s.bayerBitDepth = 10;
         else if (s.format === "bayer12mipi") s.bayerBitDepth = 12;
+        else if (s.format === "bayer8") s.bayerBitDepth = 8;
+        else if (s.format === "p010") s.yuvBitDepth = 10;
+        else if (s.format === "gray16" && s.yuvBitDepth <= 8) s.yuvBitDepth = 16;
       }
 
       function editSettings(mutate) {
@@ -4143,6 +4102,9 @@
         const key = el.dataset.key;
         const value = parseControl(el);
         if (value === undefined) return;
+        if (el.tagName === "SELECT" || el.type === "checkbox") el.blur();
+        const list = editSlots();
+        if (list.length && list.every((sl) => sl.settings[key] === value)) return;
         if (key === "format") lastFormatByFamily[familyOf({ format: value })] = value;
         editSettings((s) => {
           s[key] = value;
@@ -4184,13 +4146,19 @@
           setControl(el, same ? values[0] : MIXED);
         }
 
+        const kind = formatInfo(s.format).kind;
+        const wide = yuvSampleInfo(s).bytesPerSample === 2;
         const conds = {
-          yuvEndian: s.yuvBitDepth > 8,
+          yuvDepth: s.format !== "gray8" && s.format !== "p010",
+          yuvEndian: wide && s.format !== "p010",
+          yuvMsb: wide && s.format !== "p010" && s.yuvBitDepth < 16,
+          yuvColor: kind === "yuv",
+          rgbAlpha: RGB_ORDER[s.format] && RGB_ORDER[s.format].length === 4,
           bayerDepth: s.format === "bayer16",
           bayerDepthFixed: s.format !== "bayer16",
-          bayerEndian: s.format !== "bayer8",
-          yuvColor: s.format !== "gray8",
-          display: s.format !== "gray8",
+          bayerEndian: s.format === "bayer16",
+          bayerMsb: s.format === "bayer16" && s.bayerBitDepth < 16,
+          display: kind !== "gray",
           linear: fam === "yuv" || fam === "bayer",
           transfer: fam === "bayer" && s.treatLinear
         };
@@ -4669,9 +4637,15 @@
         openLoadDialog(list, anchorIndex);
       }
 
+      // A new file starts from the focused slot's format and size, but not from its
+      // file-specific placement (offset, strides) or packing quirks.
+      function freshSettings(base) {
+        return { ...base, offset: 0, stride0: 0, stride1: 0, stride2: 0, msbAligned: false };
+      }
+
       async function loadSingle(file, index, cellIndex) {
         const base = focusedSlot();
-        const settings = { ...(base && base.bytes ? base.settings : defaults) };
+        const settings = freshSettings(base && base.bytes ? base.settings : defaults);
         guessSettingsFromFilename(file.name, settings);
         adjustForFormat(settings);
         const bytes = new Uint8Array(await file.arrayBuffer());
@@ -4723,8 +4697,9 @@
 
         const planFor = (file) => {
           if (st.overrides.has(file)) return { settings: st.overrides.get(file), presetName: "" };
-          const s = baseSettings();
+          let s = baseSettings();
           if (st.mode === "auto") {
+            if (!presetByName(st.preset)) s = freshSettings(s);
             guessSettingsFromFilename(file.name, s);
             adjustForFormat(s);
           }
@@ -4982,6 +4957,20 @@
         fillThumb(thumb, slot);
         thumb.append(h("span", { class: "num", text: String(index + 1) }));
         if (letter) thumb.append(h("span", { class: "tag", "data-l": letter, text: letter }));
+        const del = h("button", {
+          class: "del",
+          type: "button",
+          title: "Remove this file from the slot",
+          "aria-label": `Remove slot ${index + 1}`,
+          draggable: "false"
+        });
+        del.innerHTML = '<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';
+        del.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          deleteSlot(slot);
+        });
+        del.addEventListener("keydown", (ev) => ev.stopPropagation());
+        thumb.append(del);
         const card = h(
           "div",
           {
@@ -5061,6 +5050,24 @@
         refreshAll();
       }
 
+      // Empties one slot; it keeps its place in the filmstrip, other slots don't move.
+      function deleteSlot(slot) {
+        const number = slotNumber(slot);
+        const at = view.cells.indexOf(slot.id);
+        if (at >= 0) {
+          if (view.gridFixed) view.cells[at] = null;
+          else removeFromView(at);
+        }
+        if (guessTargetId === slot.id) setGuessOverlayVisible(false);
+        clearSlot(slot);
+        diffCache = { key: "", decoded: null, error: "" };
+        diffHistogramCache = { key: "", data: null };
+        hover = null;
+        trimEmptyTail();
+        refreshAll();
+        toast(`Slot ${number} cleared`);
+      }
+
       async function resetAll() {
         const n = loadedSlots().length;
         if (!n) return;
@@ -5089,7 +5096,17 @@
         if (!slot) return;
         const key = decodeKeyOf(slot);
         const wasDecoded = !!slot.decoded && slot.decodedKey === key;
-        const decoded = ensureDecoded(slot);
+        let decoded = null;
+        if (wasDecoded || view.cells.includes(slot.id)) {
+          decoded = ensureDecoded(slot);
+        } else {
+          try {
+            decoded = decodeFrame(slot.bytes, slot.settings, { maxSize: 544 });
+            slot.error = "";
+          } catch (err) {
+            slot.error = err instanceof Error ? err.message : String(err);
+          }
+        }
         slot.thumbFor = key;
         if (decoded) {
           const c = slot.thumb || document.createElement("canvas");
@@ -5618,43 +5635,7 @@
       // ===== Pixel bar =====
 
       function sampleLocation(s, x, y) {
-        const w = s.width;
-        const off = s.offset;
-        const bps = yuvSampleInfo(s).bytesPerSample;
-        const rowOf = (fallback) => (s.stride0 > 0 ? s.stride0 : fallback);
-        switch (s.format) {
-          case "nv12":
-          case "nv21":
-          case "nv16":
-          case "nv61":
-          case "i420":
-          case "yv12":
-          case "yuv422p":
-          case "yvu422p":
-            return { offset: off + y * rowOf(w * bps) + x * bps, length: bps };
-          case "yuyv":
-          case "uyvy":
-            return { offset: off + y * rowOf(w * 2 * bps) + (x >> 1) * 4 * bps, length: 4 * bps };
-          case "gray8":
-          case "bayer8":
-            return { offset: off + y * rowOf(w) + x, length: 1 };
-          case "rgb24":
-          case "bgr24":
-            return { offset: off + y * rowOf(w * 3) + x * 3, length: 3 };
-          case "rgba32":
-          case "bgra32":
-          case "argb32":
-          case "abgr32":
-            return { offset: off + y * rowOf(w * 4) + x * 4, length: 4 };
-          case "bayer16":
-            return { offset: off + y * rowOf(w * 2) + x * 2, length: 2 };
-          case "bayer10mipi":
-            return { offset: off + y * rowOf(Math.ceil(w / 4) * 5) + (x >> 2) * 5, length: 5 };
-          case "bayer12mipi":
-            return { offset: off + y * rowOf(Math.ceil(w / 2) * 3) + (x >> 1) * 3, length: 3 };
-          default:
-            return null;
-        }
+        return formatLayout(s).locate(x, y);
       }
 
       function rgbAt(decoded, x, y) {
@@ -5942,6 +5923,12 @@
 
       function setGuessOverlayVisible(visible) {
         guessOverlay.classList.toggle("open", visible);
+        if (!visible && guessRunning) {
+          guessRun += 1;
+          guessRunning = false;
+          guessBtn.disabled = false;
+          guessRunBtn.disabled = false;
+        }
       }
 
       function applyGuessCandidate(candidate) {
@@ -5960,7 +5947,9 @@
 
       async function runGuessMode() {
         const slot = focusedSlot();
-        if (!slot || !slot.bytes || guessRunning) return;
+        if (!slot || !slot.bytes) return;
+        // A new run (or closing the overlay) cancels the previous one.
+        const run = ++guessRun;
 
         guessRunning = true;
         guessTargetId = slot.id;
@@ -5977,9 +5966,13 @@
             `Rendering ${candidates.length} candidates (${dims.length} sizes) for slot ${slotNumber(slot)}. ` +
             `Click one to apply it, or close to keep the current settings.`;
 
+          let lastYield = performance.now();
           for (const candidate of candidates) {
-            await new Promise((resolve) => requestAnimationFrame(resolve));
-            if (!guessOverlay.classList.contains("open")) break;
+            if (performance.now() - lastYield > 30) {
+              await new Promise((resolve) => requestAnimationFrame(resolve));
+              lastYield = performance.now();
+            }
+            if (run !== guessRun || !guessOverlay.classList.contains("open") || slotById(guessTargetId) !== slot || slot.bytes == null) break;
 
             const card = document.createElement("button");
             card.type = "button";
@@ -5990,7 +5983,7 @@
             label.textContent = settingsLabel(candidate);
 
             try {
-              const decoded = decodeFrame(slot.bytes, candidate);
+              const decoded = decodeFrame(slot.bytes, candidate, { maxSize: 320 });
               const thumb = document.createElement("canvas");
               thumb.width = 320;
               thumb.height = 200;
@@ -6003,7 +5996,11 @@
               const dh = Math.max(1, decoded.height * scale);
               tctx.drawImage(decoded.canvas, (thumb.width - dw) * 0.5, (thumb.height - dh) * 0.5, dw, dh);
               card.append(thumb, label);
-              card.addEventListener("click", () => applyGuessCandidate(candidate));
+              const target = slot.id;
+              card.addEventListener("click", () => {
+                guessTargetId = target;
+                applyGuessCandidate(candidate);
+              });
             } catch (err) {
               label.textContent = `${settingsLabel(candidate)} (decode fail)`;
               card.append(label);
@@ -6012,9 +6009,11 @@
             guessGrid.append(card);
           }
         } finally {
-          guessRunning = false;
-          guessBtn.disabled = false;
-          guessRunBtn.disabled = false;
+          if (run === guessRun) {
+            guessRunning = false;
+            guessBtn.disabled = false;
+            guessRunBtn.disabled = false;
+          }
         }
       }
 
@@ -6045,7 +6044,9 @@
       function isTyping(target) {
         if (!(target instanceof HTMLElement)) return false;
         const tag = target.tagName.toLowerCase();
-        return tag === "input" || tag === "select" || tag === "textarea";
+        if (tag === "textarea" || tag === "select" || target.isContentEditable) return true;
+        if (tag !== "input") return false;
+        return !["checkbox", "radio", "button", "submit", "reset", "range", "color", "file"].includes(target.type);
       }
 
       function onKeyDown(ev) {
@@ -6132,8 +6133,20 @@
 
       function attachEvents() {
         for (const el of boundControls) {
-          const evName = el.tagName === "INPUT" && el.type !== "checkbox" ? "input" : "change";
-          el.addEventListener(evName, onControlChange);
+          if (el.tagName === "INPUT" && el.type !== "checkbox") {
+            // Debounced so typing "1920" decodes once, not at 1, 19, 192 and 1920.
+            let timer = 0;
+            el.addEventListener("input", (ev) => {
+              clearTimeout(timer);
+              timer = setTimeout(() => onControlChange({ currentTarget: el }), 200);
+            });
+            el.addEventListener("change", () => {
+              clearTimeout(timer);
+              onControlChange({ currentTarget: el });
+            });
+          } else {
+            el.addEventListener("change", onControlChange);
+          }
         }
 
         familyTabs.addEventListener("click", (ev) => {
