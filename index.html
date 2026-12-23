@@ -6,40 +6,36 @@
   <title>Raw Pixel Viewer - Browser NV12, YUV, Bayer and RGB File Viewer</title>
   <meta
     name="description"
-    content="Open raw pixel files in the browser. Preview NV12, NV21, P010, YUV420/YUV422 planar, YUYV, UYVY, Bayer RAW, RGB and grayscale data, and compare them with PNG, JPEG or BMP images, with stride, endian, bit-depth, histogram, diff and format guessing tools."
-  />
-  <meta
-    name="keywords"
-    content="raw pixel viewer, raw image viewer, NV12 viewer, YUV viewer, YUV420 viewer, YUV422 viewer, Bayer RAW viewer, RAW10 viewer, RAW12 viewer, P010 viewer, browser image viewer"
+    content="Free browser viewer for raw NV12, YUV, Bayer RAW and RGB files. For camera and video engineers: set stride and bit depth, compare and diff frames."
   />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://asavchenkodev.github.io/tools/raw-pixel-viewer/" />
+  <link rel="canonical" href="https://asavchenkodev.github.io/raw-pixel-viewer/" />
   <meta name="application-name" content="Raw Pixel Viewer" />
   <meta name="theme-color" content="#17181a" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='6' height='6' fill='%23ff7a1a'/%3E%3Crect x='9' y='1' width='6' height='6' fill='%234fb6c9'/%3E%3Crect x='1' y='9' width='6' height='6' fill='%237cc36b'/%3E%3Crect x='9' y='9' width='6' height='6' fill='%23a493f2'/%3E%3C/svg%3E" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://asavchenkodev.github.io/tools/raw-pixel-viewer/" />
+  <meta property="og:url" content="https://asavchenkodev.github.io/raw-pixel-viewer/" />
   <meta property="og:site_name" content="Aleksandr Savchenko" />
   <meta property="og:title" content="Raw Pixel Viewer - Browser NV12, YUV, Bayer and RGB File Viewer" />
   <meta
     property="og:description"
-    content="Inspect raw pixel buffers directly in your browser, including NV12, P010, planar YUV, packed YUV422, Bayer RAW, RGB and grayscale formats."
+    content="Free browser viewer for raw NV12, YUV, Bayer RAW and RGB files. For camera and video engineers: set stride and bit depth, compare and diff frames."
   />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Raw Pixel Viewer - Browser NV12, YUV, Bayer and RGB File Viewer" />
   <meta
     name="twitter:description"
-    content="Inspect raw pixel buffers directly in your browser, including NV12, P010, planar YUV, packed YUV422, Bayer RAW, RGB and grayscale formats."
+    content="Free browser viewer for raw NV12, YUV, Bayer RAW and RGB files. For camera and video engineers: set stride and bit depth, compare and diff frames."
   />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
+      "@type": "WebApplication",
       "name": "Raw Pixel Viewer",
-      "url": "https://asavchenkodev.github.io/tools/raw-pixel-viewer/",
+      "url": "https://asavchenkodev.github.io/raw-pixel-viewer/",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Any modern web browser",
-      "description": "Browser-based raw pixel viewer for NV12, NV21, P010, YUV420/YUV422 planar, YUYV, UYVY, Bayer RAW, RGB and grayscale files (plus PNG, JPEG and BMP for comparison) with stride, endian, bit-depth, histogram, diff and format guessing tools.",
+      "description": "Free browser viewer for raw NV12, YUV, Bayer RAW and RGB files. For camera and video engineers: set stride and bit depth, compare and diff frames.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -47,6 +43,7 @@
       }
     }
   </script>
+  <script data-goatcounter="https://asv.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <style>
     /* Instrument-panel style: flat graphite, hairlines, one accent for state, square corners. */
     :root {
@@ -1044,6 +1041,7 @@
       color: var(--text);
     }
     .about-body dd { margin: 2px 0 0; }
+    .about-body a { color: var(--text); }
 
     /* ---------- Pixel bar ---------- */
     .pixbar {
@@ -2044,6 +2042,7 @@
               <dd>PNG, JPEG and BMP, for comparing a raw buffer with a reference image.</dd>
             </dl>
             <p>Tools: split, grid, wipe and diff views, linked zoom, per-pixel values, RGB and luma histograms, and PNG or JPEG export.</p>
+            <p>By <a href="https://asavchenkodev.github.io/">Aleksandr Savchenko</a></p>
           </div>
         </details>
       </section>
